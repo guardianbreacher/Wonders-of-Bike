@@ -5,6 +5,17 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.4.0] - 2026-12-05
+### Added
+- YouTube links play through YouTube's official embedded player (bike app; preview only when served from localhost).
+  Speed snaps to YouTube's rates (usually 0.25×–2×); no frame stepping.
+- Frame-by-frame stepping when pedaling very slowly (below 0.25× speed), on by default.
+- Volume control: Settings → Video volume, Vol −/+ on the ride screen, tablet volume buttons (bike app);
+  volume slider and arrow keys (preview).
+### Changed
+- "Stop below" now defaults to 3 rpm (was 20) so slow pedaling keeps the trail moving.
+- Bluetooth crank sensors keep reporting cadence down to about 8 rpm.
+
 ## [0.3.0] - 2026-12-05
 ### Added
 - Ride style chooser: Outdoor ride (speed follows pedaling) or Zone ride (plays only in your rpm range).

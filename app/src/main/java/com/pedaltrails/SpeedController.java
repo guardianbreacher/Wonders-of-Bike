@@ -33,7 +33,7 @@ public class SpeedController {
         float[] z = zone(seg, p);
         if (c < z[0] || c > z[1] || c <= 0) return 0;
         if (Prefs.PLAY_ZONE.equals(p.playMode())) return 1f;
-        return Math.max(MIN_PLAY, targetFor(m, p));
+        return targetFor(m, p);
     }
 
     /** Target speed (1.0 = filmed walking pace) for these metrics. */
@@ -67,8 +67,9 @@ public class SpeedController {
             current += (newTarget - current) * (1f - (float) Math.exp(-dtSec / tau));
         }
         if (Math.abs(current - newTarget) < 0.005f) current = newTarget;
-        if (current < STOP_BELOW) return 0f;
-        return Math.max(current, MIN_PLAY);
+        // The raw speed: the ride screen decides how to show very slow speeds
+        // (frame by frame, or the player's slowest speed).
+        return current < 0.02f ? 0f : current;
     }
 
     public void reset() { current = 0f; target = 0f; }

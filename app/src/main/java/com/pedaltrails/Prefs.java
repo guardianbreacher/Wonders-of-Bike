@@ -44,7 +44,7 @@ public final class Prefs {
     /** Power that plays the video at normal speed when speed follows power. */
     public float refPower() { return f("refPower", 120f); }
     /** Below this cadence the video coasts to a stop. */
-    public float stopCadence() { return f("stopCadence", 20f); }
+    public float stopCadence() { return f("stopCadence", 3f); }
     public float maxSpeed() { return f("maxSpeed", 2.0f); }
     /** Seconds for the video to catch up when you pedal harder / ease off. */
     public float speedUpSec() { return f("speedUpSec", 0.8f); }
@@ -52,6 +52,10 @@ public final class Prefs {
     /** How fast you were walking while filming, in mph. */
     public float filmedMph() { return f("filmedMph", 3.0f); }
     public boolean metric() { return b("metric", false); }
+    /** Video volume, 0-100 (on top of the tablet's own media volume). */
+    public int volume() { return Math.round(f("volume", 100f)); }
+    /** Very slow pedaling steps the video forward frame by frame instead of stopping. */
+    public boolean frameStep() { return b("frameStep", true); }
     public boolean videoAudio() { return b("videoAudio", true); }
     public boolean fillScreen() { return b("fillScreen", true); }
 

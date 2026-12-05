@@ -94,8 +94,9 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                 "Pedal at this cadence and the video plays at the speed you filmed it.");
         stepper("Power for normal speed", "refPower", prefs.refPower(), 10, 30, 400, "%.0f W",
                 "Used when speed follows power.");
-        stepper("Stop below", "stopCadence", prefs.stopCadence(), 5, 0, 60, "%.0f rpm",
-                "Slower than this and the trail coasts to a stop.");
+        stepper("Stop below", "stopCadence", prefs.stopCadence(), 1, 0, 60, "%.0f rpm",
+                "Slower than this counts as stopped, and the trail coasts to a halt.");
+        toggle("Very slow pedaling steps frame by frame", "frameStep", prefs.frameStep());
         stepper("Top speed", "maxSpeed", prefs.maxSpeed(), 0.25f, 1, 4, "%.2f×",
                 "Higher speeds can stutter on big 4K files.");
         stepper("Speed-up time", "speedUpSec", prefs.speedUpSec(), 0.2f, 0, 5, "%.1f s", null);
@@ -105,6 +106,8 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                 "Used for trail distance. A relaxed walk is about 3 mph.");
         toggle("Distances in km", "metric", prefs.metric());
         toggle("Play the video's own sound", "videoAudio", prefs.videoAudio());
+        stepper("Video volume", "volume", prefs.volume(), 10, 0, 100, "%.0f%%",
+                "Also: Vol − / Vol + on the ride screen (Full display), or the tablet's own volume buttons.");
         toggle("Fill the screen (crop edges)", "fillScreen", prefs.fillScreen());
 
         section("Bluetooth sensor (fallback)");
@@ -141,7 +144,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                         + "Peloton sensor service: " + (pelotonServiceInstalled() ? "installed" : "not found") + "\n"
                         + "Looks like Bike+: " + (PelotonBikeSource.looksLikeBikePlus() ? "yes" : "no") + "\n"
                         + "Video folder: " + (dir == null ? "unavailable" : dir.getAbsolutePath()) + "\n"
-                        + "Pedal Trails 0.3.0", 15, Ui.MUTED, false);
+                        + "Pedal Trails 0.4.0", 15, Ui.MUTED, false);
         diag.setTextIsSelectable(true);
         content.addView(diag);
     }

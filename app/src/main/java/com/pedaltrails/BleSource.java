@@ -286,7 +286,7 @@ public class BleSource implements MetricSource {
 
     private float currentCrankCadence() {
         // No new crank revolution for 3 s means the rider stopped.
-        if (SystemClock.elapsedRealtime() - lastCrankChangeAt > 3000) crankCadence = 0;
+        if (SystemClock.elapsedRealtime() - lastCrankChangeAt > 8000) crankCadence = 0;
         return crankCadence;
     }
 }

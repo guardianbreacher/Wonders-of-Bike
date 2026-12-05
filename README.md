@@ -8,7 +8,7 @@ Exercise courses add segments with cadence and resistance targets on top.
 It's inspired by the "ride through real places" exercise-bike idea. It uses no
 names, art, music or other material from any theme park.
 
-- `PedalTrails.apk`: ready to install (version 0.3.0, debug-signed)
+- `PedalTrails.apk`: ready to install (version 0.4.0, debug-signed)
 - `web/index.html` (also `pedal-trails-preview.html`): a browser version for trying rides on a computer
 - `app/src/main/java/com/pedaltrails/`: source code (plain Java, no extra libraries)
 - `build.sh`: builds the APK on Linux without Android Studio
@@ -95,9 +95,10 @@ screen and paste a link, or use **Share** / **Open with → Pedal Trails** from 
 |---|---|
 | **archive.org item page**, e.g. `https://archive.org/details/the-skeleton-dance_1929` | The app looks up the item's files and picks one. It uses the original if its bitrate is under 12 Mbps, otherwise archive.org's lighter H.264 copy. For that example, it plays the 31 MB `.ia.mp4` copy, not the 1 GB original. |
 | **Plex**: in Plex Web, open the video, then **⋯ → Get Info → View XML**, and copy that page's address (`http://<server>:32400/library/metadata/<id>?X-Plex-Token=...`) | The app asks your Plex server for the media file and streams it directly, without transcoding. The token stays on the bike and is hidden on screen. Treat it like a password. |
+| **YouTube**, e.g. `https://www.youtube.com/watch?v=...` | Plays through YouTube's official embedded player, so nothing is downloaded. YouTube sets some limits: speed snaps to YouTube's steps (usually 0.25× to 2×), there's no frame-by-frame, and owners can block embedding. Not tested on a Peloton yet: it needs the tablet's built-in web viewer to be recent enough. |
 | **Direct video links**: `.mp4`, `.webm`, `.mkv`, `.m3u8` (HLS) | Played as is. |
 
-YouTube and other sites that hide their video files behind their own player won't work.
+Other sites that hide their videos behind their own player (Netflix, Vimeo pages, etc.) won't work.
 Streams buffer when the network is slow. The ride shows "Buffering..." while it waits.
 A `courses.json` segment's `"video"` can be any of these links too.
 
@@ -105,6 +106,14 @@ A `courses.json` segment's `"video"` can be any of these links too.
 
 **On-screen display:** *Minimal* (the default) shows one small line in the corner (cadence, speed, zone).
 *Full* shows the tiles. *Hidden* shows nothing over the video. Tap the video during a ride to switch.
+
+**Volume:** *Settings → Video volume*, the **Vol − / Vol +** buttons on the ride screen (Full display),
+or the tablet's own volume buttons.
+
+**Very slow pedaling** (on by default): when you pedal slower than the video can play smoothly
+(below 0.25×), the picture steps forward frame by frame in time with your legs. Below *Stop below* (3 rpm)
+it coasts to a halt. Frame-exact stepping needs Android 8 or newer. On older tablets the steps jump between
+keyframes, so convert videos with `-g 15` (see Filming tips) to keep them small. This isn't available for YouTube videos.
 
 **Ride style:**
 - **Outdoor: speed follows pedaling** (default): faster legs make a faster trail, and the trail coasts to a stop when you stop pedaling.
@@ -192,6 +201,13 @@ Open `pedal-trails-preview.html` in Chrome or Edge. Load a video file or paste a
 Plex, .mp4). Then "pedal" with the slider, the preset buttons, or by tapping Space once per pedal stroke.
 In Chrome it can also connect to a Bluetooth cadence sensor. The speed and zone settings work like the
 Peloton app's. Inside the Claude viewer the same page only plays files from your computer.
+
+## Versions
+
+The project is a git repository, and each release has a tag (`git tag` lists them). Versions follow
+[semantic versioning](https://semver.org): before 1.0, the middle number goes up for new features
+(0.3.0 → 0.4.0) and the last number for fixes (0.4.0 → 0.4.1). `CHANGELOG.md` lists what changed in each one.
+The APK, the preview HTML and the signing keystore are build outputs. They sit next to the repository but aren't committed.
 
 ## 8. Building from source
 

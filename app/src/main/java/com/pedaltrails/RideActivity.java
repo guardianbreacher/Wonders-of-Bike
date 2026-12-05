@@ -39,6 +39,13 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
     private SurfaceView surface;
     private SurfaceHolder holder;
     private MediaPlayer mp;
+    private YouTubePlayer yt;
+    private View tapLayer;
+    // frame-by-frame stepping for very slow pedaling
+    private boolean stepping, seekPending;
+    private double crawlMs;
+    private int lastStepTarget = -1;
+    private static final float MIN_PLAY = 0.25f;
     private String loadedVideo;
     private boolean prepared, playing, finished;
     private float appliedRate = 0;
@@ -83,6 +90,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         course = (Course) getIntent().getSerializableExtra(EXTRA_COURSE);
         if (course == null || course.segments.isEmpty()) { finish(); return; }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC); // tablet volume buttons = media volume
         buildUi();
         holder = surface.getHolder();
         holder.addCallback(this);
@@ -177,7 +185,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         if (!finished) applyRate(rate);
 
         Course.Segment seg = segment();
-        if (prepared && mp != null) {
+        if (prepared && hasPlayer()) {
             int pos = safePosition();
             if (lastPosMs >= 0 && pos > lastPosMs && pos - lastPosMs < 3000) {
                 distanceM += (pos - lastPosMs) / 1000.0 * filmedMps();
@@ -185,6 +193,8 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             lastPosMs = pos;
             if (!finished && seg != null && seg.endSec >= 0 && pos >= seg.endSec * 1000) {
                 advanceSegment();
+            } else if (!finished && stepping && durationMs > 0 && crawlMs >= durationMs - 80) {
+                advanceSegment(); // crept all the way to the end
             }
         }
 
@@ -217,12 +227,13 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         Course.Segment s = segment();
         if (s == null) return;
         int startMs = (int) Math.round(s.startSec * 1000);
-        if (s.video.equals(loadedVideo) && mp != null) {
+        if (s.video.equals(loadedVideo) && hasPlayer()) {
             if (prepared) {
                 int pos = safePosition();
                 if (Math.abs(pos - startMs) > 1500 || !playing && pos >= durationMs - 500) {
-                    mp.seekTo(startMs);
+                    if (yt != null) yt.seekTo(startMs / 1000.0); else mp.seekTo(startMs);
                     lastPosMs = -1;
+                    stepping = false;
                 }
             } else {
                 pendingSeekMs = startMs;
@@ -261,8 +272,15 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
 
     // ===================== video player =====================
 
+    private boolean hasPlayer() { return mp != null || yt != null; }
+
     private void loadVideo(final String video, final int startMs) {
         releasePlayer();
+        String ytId = YouTubePlayer.videoId(video);
+        if (ytId != null) {
+            loadYouTube(video, ytId, startMs);
+            return;
+        }
         if (StreamResolver.needsResolving(video) && !resolved.containsKey(video)) {
             resolving = true;
             loadedVideo = video;
@@ -314,7 +332,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
                 if (p != mp) return;
                 prepared = true;
                 durationMs = p.getDuration();
-                if (!prefs.videoAudio()) p.setVolume(0f, 0f);
+                applyVolume();
                 if (course.autoIntervals && durationMs > 0) {
                     course.buildIntervals(durationMs / 1000.0);
                     showBanner(segment().label + "\n" + segment().cue, 6000);
@@ -323,6 +341,9 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
                 pendingSeekMs = -1;
                 layoutVideo(p.getVideoWidth(), p.getVideoHeight());
             }
+        });
+        mp.setOnSeekCompleteListener(new MediaPlayer.OnSeekCompleteListener() {
+            @Override public void onSeekComplete(MediaPlayer p) { seekPending = false; }
         });
         mp.setOnVideoSizeChangedListener(new MediaPlayer.OnVideoSizeChangedListener() {
             @Override public void onVideoSizeChanged(MediaPlayer p, int w, int h) { layoutVideo(w, h); }
@@ -354,6 +375,39 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         mp.prepareAsync();
     }
 
+    private void loadYouTube(String video, String id, int startMs) {
+        loadedVideo = video;
+        prepared = false;
+        lastPosMs = -1;
+        surface.setVisibility(View.INVISIBLE);
+        yt = new YouTubePlayer(this, new YouTubePlayer.Listener() {
+            @Override public void onReady(int dur, String title) {
+                if (yt == null) return;
+                prepared = true;
+                durationMs = dur;
+                yt.setVolume(prefs.videoAudio() ? prefs.volume() : 0);
+                yt.pause();
+                if (course.autoIntervals && durationMs > 0) {
+                    course.buildIntervals(durationMs / 1000.0);
+                    showBanner(segment().label + "\n" + segment().cue, 6000);
+                }
+                if (title != null && title.length() > 0 && course.name.startsWith("YouTube video")) {
+                    course.name = title + course.name.substring("YouTube video".length());
+                }
+            }
+            @Override public void onEnded() {
+                if (yt == null || finished) return;
+                playing = false;
+                advanceSegment();
+            }
+            @Override public void onError(int code) {
+                showError(YouTubePlayer.describeError(code));
+            }
+        });
+        videoFrame.addView(yt.web, 1, new FrameLayout.LayoutParams(-1, -1));
+        yt.load(id, startMs / 1000, prefs.videoAudio() ? prefs.volume() : 0);
+    }
+
     private void layoutVideo(int w, int h) {
         if (w <= 0 || h <= 0) return;
         videoW = w;
@@ -370,15 +424,32 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
     }
 
     private int safePosition() {
+        if (yt != null) return yt.positionMs();
+        if (stepping) return (int) crawlMs;
         try { return mp.getCurrentPosition(); } catch (Exception e) { return lastPosMs < 0 ? 0 : lastPosMs; }
     }
 
     private void applyRate(float r) {
-        if (!prepared || mp == null) return;
+        if (!prepared || !hasPlayer()) return;
+        if (yt != null) {
+            // YouTube: only its own speeds (usually 0.25x-2x) and no frame stepping.
+            if (r < 0.18f) { if (playing) pausePlayer(); return; }
+            yt.play(Math.max(MIN_PLAY, r));
+            playing = true;
+            appliedRate = r;
+            return;
+        }
         if (r <= 0) {
+            stepping = false;
             if (playing) pausePlayer();
             return;
         }
+        if (r < MIN_PLAY) {
+            if (prefs.frameStep()) { stepFrames(r); return; }
+            if (r < 0.18f) { if (playing) pausePlayer(); return; }
+            r = MIN_PLAY;
+        }
+        stepping = false;
         if (playing && Math.abs(r - appliedRate) < 0.04f) return;
         if (!setSpeed(r)) return;
         if (!playing) {
@@ -386,6 +457,34 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             playing = true;
         }
         appliedRate = r;
+    }
+
+    /** Very slow pedaling: hold the picture and nudge it forward a frame at a time. */
+    private void stepFrames(float r) {
+        if (playing) pausePlayer();
+        if (!stepping) {
+            stepping = true;
+            try { crawlMs = mp.getCurrentPosition(); } catch (Exception e) { crawlMs = Math.max(0, lastPosMs); }
+            lastStepTarget = (int) crawlMs;
+            seekPending = false;
+        }
+        crawlMs = Math.min(durationMs > 0 ? durationMs - 40 : Double.MAX_VALUE, crawlMs + r * TICK_MS);
+        int target = (int) crawlMs;
+        if (!seekPending && target - lastStepTarget >= 33) { // about one frame at 30 fps
+            seekPending = true;
+            lastStepTarget = target;
+            seekExact(target);
+        }
+    }
+
+    /** Seeks to the exact frame on Android 8+; older versions can only jump to keyframes. */
+    private void seekExact(int ms) {
+        try {
+            java.lang.reflect.Method m = MediaPlayer.class.getMethod("seekTo", long.class, int.class);
+            m.invoke(mp, (long) ms, 3 /* MediaPlayer.SEEK_CLOSEST */);
+        } catch (Exception e) {
+            try { mp.seekTo(ms); } catch (Exception ignored) { seekPending = false; }
+        }
     }
 
     private boolean setSpeed(float r) {
@@ -407,6 +506,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
     }
 
     private void pausePlayer() {
+        if (yt != null && playing) yt.pause();
         if (mp != null && playing) {
             try { mp.pause(); } catch (Exception ignored) {}
         }
@@ -419,6 +519,14 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             try { mp.release(); } catch (Exception ignored) {}
         }
         mp = null;
+        if (yt != null && videoFrame != null) {
+            videoFrame.removeView(yt.web);
+            yt.release();
+            yt = null;
+        }
+        if (surface != null) surface.setVisibility(View.VISIBLE);
+        stepping = false;
+        seekPending = false;
         prepared = false;
         playing = false;
         appliedRate = 0;
@@ -429,7 +537,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
     @Override public void surfaceCreated(SurfaceHolder h) {
         if (mp != null) {
             try { mp.setDisplay(h); } catch (Exception ignored) {}
-        } else if (!finished && !resolving) {
+        } else if (!finished && !resolving && yt == null) {
             startSegment(segIndex);
         }
     }
@@ -455,7 +563,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
                 Float.isNaN(m.resistance) ? 0 : judge(m.resistance, seg == null ? Float.NaN : seg.resMin, seg == null ? Float.NaN : seg.resMax));
         powTile.set(Ui.fmt0(m.power), "watts", 0);
         float mph = rate * prefs.filmedMph();
-        speedTile.set(rate <= 0 ? "0×" : String.format(Locale.US, "%.1f×", rate),
+        speedTile.set(rate <= 0 ? "0×" : String.format(Locale.US, rate < 0.1f ? "%.2f×" : "%.1f×", rate),
                 prefs.metric() ? Ui.fmt1(mph * 1.609344f) + " km/h trail" : Ui.fmt1(mph) + " mph trail", 0);
         timeTile.set(Ui.clock((long) rideSec), "ride time", 0);
         distTile.set(Ui.fmt1((float) distanceUnits(distanceM)), prefs.metric() ? "km" : "miles", 0);
@@ -482,8 +590,9 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
                 nextText.setText(left + " to the finish");
             }
         }
-        String mini = Math.round(cad) + " rpm  ·  " + (rate <= 0 ? "0" : String.format(Locale.US, "%.1f", rate)) + "×";
+        String mini = Math.round(cad) + " rpm  ·  " + (rate <= 0 ? "0" : String.format(Locale.US, rate < 0.1f ? "%.2f" : "%.1f", rate)) + "×";
         if (zone != null) mini += "  ·  zone " + range(zone[0], zone[1]);
+        if (stepping) mini += "  ·  frame by frame";
         if (seg != null && course.segments.size() > 1) mini += "  ·  " + seg.label;
         miniText.setText(mini);
         if (finished || "off".equals(hud)) {
@@ -582,6 +691,14 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         right.setGravity(Gravity.END);
         statusText = Ui.text(this, "", 15, Ui.MUTED, false);
         right.addView(statusText);
+        LinearLayout volRow = Ui.row(this);
+        volRow.addView(Ui.button(this, "Vol −", 0x66000000, new View.OnClickListener() {
+            @Override public void onClick(View v) { changeVolume(-10); }
+        }), Ui.wrap(this, 3));
+        volRow.addView(Ui.button(this, "Vol +", 0x66000000, new View.OnClickListener() {
+            @Override public void onClick(View v) { changeVolume(10); }
+        }), Ui.wrap(this, 3));
+        right.addView(volRow);
         right.addView(Ui.button(this, "End ride", 0xAA8B2E2E, new View.OnClickListener() {
             @Override public void onClick(View v) { endRide(false); }
         }), Ui.wrap(this, 6));
@@ -650,8 +767,11 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         mlp.setMargins(dp(14), 0, 0, dp(12));
         root.addView(miniText, mlp);
 
-        // Tap the video to cycle Full -> Minimal -> Hidden.
-        videoFrame.setOnClickListener(new View.OnClickListener() {
+        // Tap the video to cycle Full -> Minimal -> Hidden. A clear layer on top
+        // catches taps even when the YouTube player is showing.
+        tapLayer = new View(this);
+        videoFrame.addView(tapLayer, new FrameLayout.LayoutParams(-1, -1));
+        tapLayer.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hud = "full".equals(hud) ? "min" : "min".equals(hud) ? "off" : "full";
                 prefs.put("hud", hud);
@@ -668,6 +788,19 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
 
         setContentView(root);
         applyHud();
+    }
+
+    private void changeVolume(int delta) {
+        int v = Math.max(0, Math.min(100, prefs.volume() + delta));
+        prefs.put("volume", (float) v);
+        applyVolume();
+        showBanner("Video volume " + v + "%", 1500);
+    }
+
+    private void applyVolume() {
+        float v = prefs.videoAudio() ? prefs.volume() / 100f : 0f;
+        if (mp != null) { try { mp.setVolume(v, v); } catch (Exception ignored) {} }
+        if (yt != null) yt.setVolume(Math.round(v * 100));
     }
 
     private void applyHud() {

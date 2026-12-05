@@ -92,6 +92,7 @@ public class MainActivity extends Activity {
         java.util.List<String> segs = u.getPathSegments();
         String last = segs.isEmpty() ? u.getHost() : segs.get(segs.size() - 1);
         if (url.contains("/library/metadata/")) return "Plex video";
+        if (YouTubePlayer.videoId(url) != null) return "YouTube video";
         return pretty(Uri.decode(String.valueOf(last)));
     }
 
@@ -131,13 +132,13 @@ public class MainActivity extends Activity {
         LinearLayout box = Ui.column(this);
         box.setPadding(dp(24), dp(12), dp(24), 0);
         final EditText url = new EditText(this);
-        url.setHint("https://archive.org/details/... or a Plex / video link");
+        url.setHint("YouTube, archive.org, Plex or a video link");
         url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         final EditText name = new EditText(this);
         name.setHint("Name (optional)");
         box.addView(url);
         box.addView(name);
-        box.addView(Ui.text(this, "Works with archive.org item pages, Plex \"View XML\" links, and direct "
+        box.addView(Ui.text(this, "Works with YouTube, archive.org item pages, Plex \"View XML\" links, and direct "
                 + ".mp4 / .webm / .mkv / .m3u8 links.", 14, 0xFF777777, false));
         new AlertDialog.Builder(this)
                 .setTitle("Add an online video")
@@ -258,7 +259,7 @@ public class MainActivity extends Activity {
             }), Ui.wrap(this, 4));
             content.addView(card, Ui.fillWidth(this, 6));
         }
-        content.addView(Ui.button(this, "Add an online video (archive.org, Plex, web link)...", 0xFF3A4A42,
+        content.addView(Ui.button(this, "Add an online video (YouTube, archive.org, Plex, web link)...", 0xFF3A4A42,
                 new View.OnClickListener() {
                     @Override public void onClick(View v) { addLinkDialog(); }
                 }), Ui.wrap(this, 6));
