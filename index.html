@@ -23,6 +23,7 @@ header p{margin:4px 0 0;color:#c9d6cc;max-width:70ch}
 main{padding:20px max(5vw,16px) 48px;max-width:1240px;margin:0 auto}
 .stage{position:relative;aspect-ratio:16/9;background:#0b130e;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px #0004}
 .stage:fullscreen{border-radius:0;aspect-ratio:auto}
+#ytBox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .scene{position:absolute;inset:0;width:100%;height:100%}
 .hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
@@ -99,6 +100,7 @@ label{color:var(--muted);font-size:15px}
       <use href="#tree" x="220" y="420"/><use href="#tree" x="380" y="470" transform="scale(1)"/><use href="#tree" x="1280" y="430"/><use href="#tree" x="1440" y="480"/><use href="#tree" x="560" y="500"/><use href="#tree" x="1100" y="500"/>
     </svg>
     <video id="vid" playsinline preload="auto" hidden></video>
+    <div id="ytBox" hidden style="position:absolute;inset:0;pointer-events:none"><div id="yt"></div></div>
     <div class="hud">
       <div class="top">
         <div><div class="small" id="course">No video loaded</div><div class="seg" id="seg">Pick a trail below</div><div class="cue" id="cue"></div><div class="small" id="next"></div></div>
@@ -125,8 +127,8 @@ label{color:var(--muted);font-size:15px}
     <section class="panel">
       <h2>1. Trail video</h2>
       <div class="drop" id="drop">Drop a video file here, or <button id="pick">choose a file</button><input type="file" id="file" accept="video/*" hidden></div>
-      <div class="row"><input type="text" id="url" placeholder="https://archive.org/details/..." aria-label="Video link"><button id="go">Open link</button></div>
-      <p class="note">Inside the Claude viewer, only files from your computer can play. Links (archive.org pages, Plex, .mp4) work when you open pedal-trails-preview.html from the project files in Chrome or Edge.</p>
+      <div class="row"><input type="text" id="url" placeholder="archive.org, YouTube, Plex or .mp4 link" aria-label="Video link"><button id="go">Open link</button></div>
+      <p class="note">Inside the Claude viewer, only files from your computer can play. Links (archive.org, Plex, .mp4) work when you open pedal-trails-preview.html from the project files in Chrome or Edge. YouTube also needs the page served from a local address (python3 -m http.server).</p>
       <div class="row"><button id="free" class="main">Free ride</button><button id="intv">Interval workout</button><button id="fs">Full screen</button></div>
       <div id="msg" role="status"></div>
     </section>
@@ -150,6 +152,7 @@ label{color:var(--muted);font-size:15px}
         <input type="range" id="ref" min="40" max="110" step="5" value="75">
         <p class="note" id="refEx"></p>
         <div class="row"><label for="max">Top speed</label><input type="number" id="max" value="2" step="0.25" min="1" max="4"> ×</div>
+        <label class="row"><input type="checkbox" id="step" checked> Very slow pedaling steps frame by frame</label>
       </div>
       <div id="zoneOpts">
         <div class="row"><label>Zone</label><input type="number" id="zmin" value="60" aria-label="Zone lowest rpm"> to <input type="number" id="zmax" value="110" aria-label="Zone highest rpm"> rpm</div>
@@ -160,8 +163,8 @@ label{color:var(--muted);font-size:15px}
       <div class="seg2 three" role="group" aria-label="On-screen display">
         <button data-hud="full">Full</button><button data-hud="min">Minimal</button><button data-hud="off">Hidden</button>
       </div>
-      <div class="row"><button id="snd">Sound: on</button></div>
-      <p class="note">Click the video or press H to switch the display. Press M to turn sound on or off.</p>
+      <div class="row"><button id="snd">Sound: on</button><label for="vol">Volume</label><input type="range" id="vol" min="0" max="100" value="100" style="flex:1 1 120px;width:auto"></div>
+      <p class="note">Click the video or press H to switch the display. M turns sound on or off; the up and down arrow keys change the volume.</p>
     </section>
   </div>
 </main>
@@ -171,12 +174,16 @@ const $=id=>document.getElementById(id);
 const vid=$('vid'),stage=$('stage');
 const S={cad:0,taps:[],lastTap:0,bleCad:null,bleAt:0,power:NaN,cur:0,rate:0,course:null,seg:0,loaded:false,started:false,ride:0,dist:0,lastT:-1,tgt:0,inT:0,title:'',last:performance.now()};
 const num=(id,d)=>{const v=parseFloat($(id).value);return isNaN(v)?d:v};
-const cfg=()=>({mode:$('mode').value,zmin:num('zmin',60),zmax:num('zmax',110),ref:num('ref',75),max:num('max',2),stop:20,up:.8,down:2,mph:3});
+const cfg=()=>({mode:$('mode').value,zmin:num('zmin',60),zmax:num('zmax',110),ref:num('ref',75),max:num('max',2),stop:3,up:.8,down:2,mph:3,step:$('step').checked});
 let saved={};try{saved=JSON.parse(localStorage.getItem('pt-cfg2')||'{}')}catch(e){}
-for(const k of['mode','zmin','zmax','ref','max'])if(saved[k]!=null)$(k).value=saved[k];
+for(const k of['mode','zmin','zmax','ref','max','vol'])if(saved[k]!=null)$(k).value=saved[k];
+if(saved.step===false)$('step').checked=false;
 S.hud=saved.hud||'min';S.sound=saved.sound!==false;
-function save(){try{const o={hud:S.hud,sound:S.sound};for(const j of['mode','zmin','zmax','ref','max'])o[j]=$(j).value;localStorage.setItem('pt-cfg2',JSON.stringify(o))}catch(e){}}
+function save(){try{const o={hud:S.hud,sound:S.sound,step:$('step').checked};for(const j of['mode','zmin','zmax','ref','max','vol'])o[j]=$(j).value;localStorage.setItem('pt-cfg2',JSON.stringify(o))}catch(e){}}
 for(const k of['zmin','zmax','ref','max'])$(k).addEventListener('input',()=>{save();syncUi()});
+$('step').addEventListener('change',save);
+const vol=()=>num('vol',100)/100;
+$('vol').addEventListener('input',()=>{P.vol(vol());save()});
 function syncUi(){const m=$('mode').value;
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode==='follow'?m==='follow':m!=='follow')));
   $('zf').checked=m==='zonefollow';$('followOpts').hidden=m==='zone';$('zoneOpts').hidden=m==='follow';
@@ -190,47 +197,59 @@ document.querySelectorAll('button[data-hud]').forEach(b=>b.addEventListener('cli
 const HUDS=['full','min','off'];
 function cycleHud(){S.hud=HUDS[(HUDS.indexOf(S.hud)+1)%3];save();syncUi()}
 stage.addEventListener('click',e=>{if(S.loaded)cycleHud()});
-function setSound(on){S.sound=on;S.needGesture=false;vid.muted=!on;if(on&&S.loaded&&!vid.paused)vid.play().catch(()=>{});save();syncUi()}
+function setSound(on){S.sound=on;S.needGesture=false;P.mute(!on);if(on&&S.loaded&&!P.paused())P.play();save();syncUi()}
 $('snd').addEventListener('click',()=>setSound(!S.sound));
 // Browsers only allow sound after you interact with the page: any tap/click/key turns it on.
-const unlock=()=>{if(S.needGesture&&S.sound){vid.muted=false;S.needGesture=false}};
+const unlock=()=>{if(S.needGesture&&S.sound){P.mute(false);S.needGesture=false}};
 addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
-function playVid(){vid.muted=!S.sound||!!S.needGesture;const p=vid.play();
+function playVid(){vid.muted=!S.sound||!!S.needGesture;vid.volume=vol();const p=vid.play();
   if(p)p.catch(()=>{if(vid.muted)return;vid.muted=true;S.needGesture=true;vid.play().catch(()=>{})})}
+// Two players behind one interface: the browser's own <video>, and YouTube's official embedded player.
+const H={time:()=>vid.currentTime,dur:()=>vid.duration||0,paused:()=>vid.paused,ended:()=>vid.ended,
+  setRate:r=>{if(Math.abs(vid.playbackRate-r)>.03)vid.playbackRate=r},play:playVid,pause:()=>vid.pause(),
+  seek:t=>{vid.currentTime=t},seeking:()=>vid.seeking,vol:v=>{vid.volume=v},mute:m=>{vid.muted=m},canStep:true,minRate:.25};
+let yp=null;
+const Y={time:()=>yp&&yp.getCurrentTime?yp.getCurrentTime()||0:0,dur:()=>yp&&yp.getDuration?yp.getDuration()||0:0,
+  paused:()=>{const st=yp.getPlayerState();return st!==1&&st!==3},ended:()=>yp.getPlayerState()===0,
+  setRate:r=>{const rs=yp.getAvailablePlaybackRates()||[1];const b=rs.reduce((a,x)=>Math.abs(x-r)<Math.abs(a-r)?x:a,rs[0]);if(b!==yp.getPlaybackRate())yp.setPlaybackRate(b)},
+  play:()=>{if(S.sound&&!S.needGesture)yp.unMute();else yp.mute();yp.setVolume(Math.round(vol()*100));yp.playVideo()},pause:()=>yp.pauseVideo(),
+  seek:t=>yp.seekTo(t,true),seeking:()=>false,vol:v=>yp&&yp.setVolume&&yp.setVolume(Math.round(v*100)),mute:m=>{if(yp&&yp.mute){m?yp.mute():yp.unMute()}},canStep:false,minRate:.25};
+let P=H;
 const msg=(t,links)=>{const m=$('msg');m.textContent=t;for(const [label,href] of (links||[])){m.appendChild(document.createElement('br'));const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener';a.textContent=label;m.appendChild(a)}};
 const hosted=location.protocol!=='file:';
 const notice=t=>{S.notice=t};
 const clock=s=>{s=Math.max(0,Math.floor(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
 
 function cadence(){const now=performance.now();
-  if(S.bleCad!==null&&now-S.bleAt<3000)return S.bleCad;
-  if(S.taps.length>1&&now-S.lastTap<2200){const t=S.taps.slice(-5),iv=(t[t.length-1]-t[0])/(t.length-1);return now-S.lastTap>iv*1.8?0:60000/iv}
+  if(S.bleCad!==null&&now-S.bleAt<9000)return S.bleCad;
+  if(S.taps.length>1){const t=S.taps.slice(-5),iv=(t[t.length-1]-t[0])/(t.length-1);if(now-S.lastTap<Math.max(2200,iv*1.6))return 60000/iv}
   return S.cad}
 function setCad(c){S.cad=Math.max(0,Math.min(150,c));S.taps=[];$('slider').value=S.cad}
 document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{const c=+b.dataset.c;setCad(c===0?0:(Math.abs(c)===10?S.cad+c:c))}));
 $('slider').addEventListener('input',e=>{S.cad=+e.target.value;S.taps=[]});
-function tap(){const n=performance.now();if(n-S.lastTap>2500)S.taps=[];S.taps.push(n);S.lastTap=n;if(S.taps.length>6)S.taps.shift()}
+function tap(){const n=performance.now();if(n-S.lastTap>12000)S.taps=[];S.taps.push(n);S.lastTap=n;if(S.taps.length>6)S.taps.shift()}
 $('tap').addEventListener('pointerdown',e=>{e.preventDefault();tap()});
 addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)tap()}
-  else if(e.key==='h'||e.key==='H')cycleHud();else if(e.key==='m'||e.key==='M')setSound(!S.sound)});
+  else if(e.key==='h'||e.key==='H')cycleHud();else if(e.key==='m'||e.key==='M')setSound(!S.sound);
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();$('vol').value=Math.max(0,Math.min(100,num('vol',100)+(e.key==='ArrowUp'?10:-10)));P.vol(vol());save()}});
 
 function segment(){return S.course?S.course.segs[S.seg]:null}
 function zone(seg,c){return seg&&seg.cad?seg.cad:[c.zmin,c.zmax]}
 function target(cad,seg,c){
   if(c.mode!=='follow'){const z=zone(seg,c);if(cad<=0||cad<z[0]||cad>z[1])return 0;if(c.mode==='zone')return 1}
-  if(cad<c.stop)return 0;return Math.min(c.max,Math.max(.3,cad/Math.max(10,c.ref)))}
+  if(cad<c.stop)return 0;return Math.min(c.max,cad/Math.max(10,c.ref))}
 
 function intervals(d){const w=d*.15,cool=d*.1,mid=d-w-cool,b=mid/6;
   const L=[['Cruise',[70,80],'Settle into a steady rhythm.'],['Climb',[60,70],'Hill ahead: add resistance, slow your legs.'],['Cruise',[70,80],'Recover. Easy breathing.'],['Push',[85,95],'Pick it up: faster legs.'],['Cruise',[70,80],'Recover and enjoy the view.'],['Sprint',[95,110],'Sprint! Spin as fast as you can hold.']];
   return [{label:'Warm up',start:0,end:w,cad:[60,75],cue:'Ease in and find your legs.'},...L.map((x,i)=>({label:x[0],start:w+i*b,end:w+(i+1)*b,cad:x[1],cue:x[2]})),{label:'Cool down',start:w+mid,end:d,cad:[60,70],cue:'Bring it home gently.'}]}
 function startRide(kind){
   if(!S.loaded){msg('Load a video first.');return}
-  const d=vid.duration||0;
+  const d=P.dur();
   S.course={name:S.title+(kind==='intv'?' intervals':''),segs:kind==='intv'&&d?intervals(d):[{label:'Free ride',start:0,end:d,cad:null,cue:''}]};
-  S.seg=0;S.ride=0;S.dist=0;S.tgt=0;S.inT=0;S.started=false;S.cur=0;vid.currentTime=0;S.lastT=0;
+  S.seg=0;S.done=false;S.ride=0;S.dist=0;S.tgt=0;S.inT=0;S.started=false;S.cur=0;S.stepping=false;P.seek(0);S.lastT=0;
   showSeg();msg('');
-  vid.pause();
+  P.pause();
 }
 function showSeg(){const s=segment();if(!s)return;
   if(S.course.segs.length>1)banner(s.label+(s.cad?' · '+s.cad[0]+'–'+s.cad[1]+' rpm':'')+(s.cue?'\n'+s.cue:''))}
@@ -238,6 +257,7 @@ let bt;function banner(t){const b=$('banner');b.textContent=t;b.style.whiteSpace
 
 function loadSrc(src,title){
   S.notice='';S.fallback=null;S.loaded=false;S.course=null;S.title=title;vid.hidden=false;$('scene').style.display='none';
+  if(yp){try{yp.destroy()}catch(e){}yp=null;$('ytBox').innerHTML='<div id="yt"></div>'}$('ytBox').hidden=true;P=H;
   $('course').textContent=title;$('seg').textContent='Loading...';
   vid.src=src;vid.load();
 }
@@ -256,6 +276,8 @@ drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over'
 
 async function openLink(u){
   u=u.trim();if(!/^https?:\/\//i.test(u)){msg('Paste a link starting with http:// or https://');return}
+  const yid=ytId(u);
+  if(yid){loadYouTube(yid);return}
   const a=u.match(/archive\.org\/details\/([^/?#]+)(?:\/([^?#]+))?/i);
   const files=a?[['Open this item\u2019s file list on archive.org','https://archive.org/download/'+a[1]+'/']]:[['Open the link in a new tab',u]];
   if(hosted){
@@ -279,6 +301,20 @@ async function openLink(u){
     notice('Couldn\u2019t open that link');
     msg('Couldn\u2019t look up that link ('+(e.name==='AbortError'?'timed out':e.message)+'). You can download the video yourself and drop it above.',files)}
 }
+function ytId(u){const m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
+function loadYouTube(id){
+  if(hosted&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){notice('YouTube can\u2019t play inside the Claude viewer');
+    msg('The Claude viewer blocks players from other websites, YouTube included. YouTube does work in the bike app, and on your computer if you serve this page locally (see the note below).',[['Open the video on YouTube','https://www.youtube.com/watch?v='+id]]);return}
+  if(location.protocol==='file:')msg('If YouTube shows "Error 153", it\u2019s because this page was opened as a file and YouTube requires a website address. In a terminal, in the folder with this page, run:  python3 -m http.server 8000  and then open http://localhost:8000/pedal-trails-preview.html');
+  vid.pause();vid.hidden=true;$('scene').style.display='none';$('ytBox').hidden=false;
+  S.loaded=false;S.course=null;S.title='YouTube video';S.notice='Loading YouTube...';
+  const make=()=>{if(yp){try{yp.destroy()}catch(e){}}$('ytBox').innerHTML='<div id="yt"></div>';
+    yp=new YT.Player('yt',{videoId:id,playerVars:{controls:0,disablekb:1,playsinline:1,rel:0,iv_load_policy:3,fs:0,modestbranding:1},
+      events:{onReady:()=>{P=Y;S.title=(yp.getVideoData&&yp.getVideoData().title)||'YouTube video';$('course').textContent=S.title;S.notice='';S.loaded=true;yp.mute();S.needGesture=true;startRide('free')},
+        onError:e=>{S.loaded=false;const c=e.data;S.notice='YouTube won\u2019t play this here (error '+c+')';
+          msg(c===101||c===150?'The owner of this video doesn\u2019t allow it to play outside YouTube.':c===153?'YouTube needs a website address: open this page through a local web server (python3 -m http.server) instead of as a file.':'YouTube error '+c+'.')}}})};
+  if(window.YT&&YT.Player)make();else{window.onYouTubeIframeAPIReady=make;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{S.notice='Couldn\u2019t load YouTube';msg('Couldn\u2019t reach YouTube.')};document.head.appendChild(sc)}
+}
 function pickArchive(files){let orig=null,bps=0,der=null,rank=99;
   for(const f of files){const n=(f.name||'').toLowerCase(),fmt=(f.format||'').toLowerCase();if(!/\.(mp4|m4v|webm|ogv|mov|mkv)$/.test(n))continue;
     const isO=f.source==='original'||(!f.source&&fmt==='mpeg4');
@@ -300,7 +336,7 @@ async function connectBle(){
     for(const [svc,chr,k] of [[0x1826,0x2ad2,'ftms'],[0x1816,0x2a5b,'csc'],[0x1818,0x2a63,'cps']]){try{ch=await(await g.getPrimaryService(svc)).getCharacteristic(chr);kind=k;break}catch(e){}}
     if(!ch)throw new Error('no cadence data');
     let lr=-1,lt=-1,lc=0,lca=0;
-    const crank=(r,t)=>{const n=performance.now();if(lr>=0){const dr=(r-lr)&65535,dt=(t-lt)&65535;if(dr&&dt){lc=dr*60*1024/dt;lca=n}}else lca=n;lr=r;lt=t;return n-lca>3000?0:lc};
+    const crank=(r,t)=>{const n=performance.now();if(lr>=0){const dr=(r-lr)&65535,dt=(t-lt)&65535;if(dr&&dt){lc=dr*60*1024/dt;lca=n}}else lca=n;lr=r;lt=t;return n-lca>8000?0:lc};
     ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;let c=null;
       if(kind==='ftms'){const f=v.getUint16(0,true);let i=2;if(!(f&1))i+=2;if(f&2)i+=2;if(f&4){c=v.getUint16(i,true)/2;i+=2}if(f&8)i+=2;if(f&16)i+=3;if(f&32)i+=2;if(f&64)S.power=v.getInt16(i,true)}
       else if(kind==='csc'){const f=v.getUint8(0);let i=1;if(f&1)i+=6;if(f&2)c=crank(v.getUint16(i,true),v.getUint16(i+2,true))}
@@ -317,13 +353,20 @@ setInterval(()=>{
   const tgt=S.course?target(cad,seg,c):0;
   let tau=tgt>S.cur?c.up:c.down;if(tgt===0&&c.mode!=='follow')tau=Math.min(tau,.4);
   S.cur+= (tgt-S.cur)*(1-Math.exp(-dt/tau));if(Math.abs(S.cur-tgt)<.005)S.cur=tgt;
-  S.rate=S.cur<.18?0:Math.max(.3,S.cur);
-  if(S.loaded&&S.course){
-    if(S.rate<=0){if(!vid.paused)vid.pause()}
-    else{if(Math.abs(vid.playbackRate-S.rate)>.03)vid.playbackRate=S.rate;if(vid.paused&&!vid.ended)playVid()}
-    const t=vid.currentTime;if(S.lastT>=0&&t>S.lastT&&t-S.lastT<3)S.dist+=(t-S.lastT)*c.mph/3600;S.lastT=t;
+  const r=S.cur<.02?0:S.cur;S.rate=r;
+  if(S.loaded&&S.course&&!S.done){
+    if(r>=P.minRate){S.stepping=false;P.setRate(r);if(P.paused()&&!P.ended())P.play()}
+    else if(r>0&&P.canStep&&c.step){ // very slow: hold the picture and step forward frame by frame
+      if(!S.stepping){S.stepping=true;S.crawl=P.time();P.pause()}
+      S.crawl=Math.min(P.dur()-.04,S.crawl+r*dt);
+      if(!P.seeking()&&S.crawl-P.time()>=1/30)P.seek(S.crawl);
+      if(S.crawl>=P.dur()-.05)S.done=true}
+    else if(r>=.18){S.stepping=false;P.setRate(P.minRate);if(P.paused()&&!P.ended())P.play()}
+    else{S.stepping=false;S.rate=0;if(!P.paused())P.pause()}
+    if(P.ended())S.done=true;
+    const t=P.time();if(S.lastT>=0&&t>S.lastT&&t-S.lastT<3)S.dist+=(t-S.lastT)*c.mph/3600;S.lastT=t;
     if(S.rate>0)S.started=true;
-    if(S.started&&!vid.ended){S.ride+=dt;if(seg&&seg.cad&&S.rate>0){S.tgt+=dt;if(cad>=seg.cad[0]&&cad<=seg.cad[1])S.inT+=dt}
+    if(S.started&&!S.done){S.ride+=dt;if(seg&&seg.cad&&S.rate>0){S.tgt+=dt;if(cad>=seg.cad[0]&&cad<=seg.cad[1])S.inT+=dt}
       else if(c.mode!=='follow'&&S.rate>0){S.tgt+=dt;const z=zone(seg,c);if(cad>=z[0]&&cad<=z[1])S.inT+=dt}}
     if(seg&&seg.end&&t>=seg.end-0.05&&S.seg<S.course.segs.length-1){S.seg++;showSeg()}
   }
@@ -332,19 +375,19 @@ setInterval(()=>{
   $('vCad').textContent=Math.round(cad);$('sCad').textContent=z?'target '+z[0]+'–'+z[1]:'rpm';
   $('tCad').className='tile '+judge(cad,z);
   $('cadBig').textContent=Math.round(cad)+' rpm';
-  $('mini').textContent=Math.round(cad)+' rpm \u00b7 '+(S.rate?S.rate.toFixed(1):'0')+'\u00d7'+(z?' \u00b7 zone '+z[0]+'\u2013'+z[1]:'')+(S.course&&S.course.segs.length>1&&seg?' \u00b7 '+seg.label:'')+(S.needGesture?' \u00b7 click for sound':'');
+  $('mini').textContent=Math.round(cad)+' rpm \u00b7 '+(S.rate?(S.rate<.1?S.rate.toFixed(2):S.rate.toFixed(1)):'0')+'\u00d7'+(z?' \u00b7 zone '+z[0]+'\u2013'+z[1]:'')+(S.stepping?' \u00b7 frame by frame':'')+(S.course&&S.course.segs.length>1&&seg?' \u00b7 '+seg.label:'')+(S.needGesture?' \u00b7 click for sound':'');
   $('vPow').textContent=isNaN(S.power)?'--':Math.round(S.power);
-  $('vSpd').textContent=S.rate?S.rate.toFixed(1)+'×':'0×';$('sSpd').textContent=(S.rate*c.mph).toFixed(1)+' mph trail';
+  $('vSpd').textContent=S.rate?(S.rate<.1?S.rate.toFixed(2):S.rate.toFixed(1))+'×':'0×';$('sSpd').textContent=(S.rate*c.mph).toFixed(1)+' mph trail';
   $('vTime').textContent=clock(S.ride);$('vDist').textContent=S.dist.toFixed(2);
   $('vTgt').textContent=S.tgt>5?Math.round(100*S.inT/S.tgt)+'%':'--';
   if(S.course&&seg){$('course').textContent=S.course.name+(S.course.segs.length>1?' · '+(S.seg+1)+' of '+S.course.segs.length:'');
     $('seg').textContent=seg.label;$('cue').textContent=seg.cue||'';
-    const len=Math.max(1,(seg.end||vid.duration||1)-seg.start);$('prog').style.width=Math.min(100,100*(vid.currentTime-seg.start)/len)+'%';
-    const left=Math.max(0,(seg.end||vid.duration||0)-vid.currentTime)*c.mph/3600;
+    const len=Math.max(1,(seg.end||P.dur()||1)-seg.start);$('prog').style.width=Math.min(100,100*(P.time()-seg.start)/len)+'%';
+    const left=Math.max(0,(seg.end||P.dur()||0)-P.time())*c.mph/3600;
     $('next').textContent=S.seg+1<S.course.segs.length?'Next: '+S.course.segs[S.seg+1].label+' in '+left.toFixed(2)+' mi':left.toFixed(2)+' mi to the finish'}
   let ct='';
-  if(!S.loaded)ct=S.notice||(vid.hidden?'Load a video to begin':'Loading...');
-  else if(vid.ended)ct='Trail complete! '+clock(S.ride)+' · '+S.dist.toFixed(2)+' mi';
+  if(!S.loaded)ct=S.notice||(vid.hidden&&$('ytBox').hidden?'Load a video to begin':'Loading...');
+  else if(S.done)ct='Trail complete! '+clock(S.ride)+' · '+S.dist.toFixed(2)+' mi';
   else if(S.rate<=0){if(c.mode!=='follow'){const zz=zone(seg,c);ct=(cad>zz[1]?'Ease off: ':'Pedal at ')+zz[0]+'–'+zz[1]+' rpm to play'}else ct=S.started?'Keep pedaling to move':'Start pedaling to begin'}
   $('center').textContent=ct;$('center').style.display=ct?'grid':'none';
 },100);
