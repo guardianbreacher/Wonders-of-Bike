@@ -1,0 +1,28 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org): while the app is pre-1.0,
+the middle number goes up for new features and the last number for fixes.
+Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
+`versionCode` goes up by one every release so Android accepts the upgrade.
+
+## [0.3.0] - 2026-12-05
+### Added
+- Ride style chooser: Outdoor ride (speed follows pedaling) or Zone ride (plays only in your rpm range).
+- Speed-link slider with a live example of the speed you'll get at each cadence (preview).
+- On-screen display modes: Full, Minimal (default, one small line) and Hidden. Tap the video to switch.
+### Changed
+- Quieter, see-through tiles in the Full display.
+### Fixed
+- Preview stayed muted after the browser blocked autoplay sound; any tap now turns sound on.
+
+## [0.2.0] - 2026-12-05
+### Added
+- Online videos: archive.org item pages, Plex "View XML" links, direct .mp4/.webm/.mkv/.m3u8 links.
+- Share / Open-with from other apps; saved links on the home screen.
+- "Only in my zone" playback modes.
+- Browser preview page.
+
+## [0.1.0] - 2026-12-05
+### Added
+- First release: video speed follows cadence, Peloton sensor reader, Bluetooth FTMS/CSC/CPS fallback,
+  on-screen control, interval workouts, courses.json, ride summary.

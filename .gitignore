@@ -1,0 +1,15 @@
+# build outputs
+build-cli/
+build/
+.gradle/
+*.apk
+*.idsig
+PedalTrails-source.zip
+# signing key: kept in the project folder, not in history
+*.keystore
+*.jks
+# local tooling
+local.properties
+*.iml
+.idea/
+pedal-trails-preview.html

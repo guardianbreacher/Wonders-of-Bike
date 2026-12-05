@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.pedaltrails'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.pedaltrails'
+        minSdk 23
+        // Deliberately old: keeps legacy Bluetooth + storage rules and lets the app
+        // see Peloton's sensor service without Android 11 <queries> rules.
+        //noinspection ExpiredTargetSdkVersion
+        targetSdk 28
+        versionCode 3
+        versionName '0.3.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

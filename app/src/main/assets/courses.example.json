@@ -1,0 +1,33 @@
+{
+  "courses": [
+    {
+      "name": "Forest Trail Hill Climb",
+      "description": "Warm up along the creek, climb to the overlook, spin home.",
+      "segments": [
+        { "video": "nature_trail.mp4", "start": "0:00", "end": "3:00",
+          "label": "Warm up", "cadence": [65, 75], "resistance": [20, 30],
+          "cue": "Easy spin. Look around and settle in." },
+        { "start": "3:00", "end": "8:00",
+          "label": "Creek path", "cadence": [75, 85], "resistance": [30, 40],
+          "cue": "Steady rhythm along the water." },
+        { "start": "8:00", "end": "12:00",
+          "label": "The climb", "cadence": [60, 70], "resistance": [50, 60],
+          "cue": "Uphill: add resistance, keep your legs smooth." },
+        { "start": "12:00", "end": "14:00",
+          "label": "Overlook sprint", "cadence": 100, "resistance": [35, 45],
+          "cue": "Top of the hill. Go!" },
+        { "start": "14:00", "end": "end",
+          "label": "Cool down", "cadence": [60, 70], "resistance": [15, 25],
+          "cue": "Coast home." }
+      ]
+    },
+    {
+      "name": "Two-Park Tour",
+      "description": "A playlist: one video, then another.",
+      "segments": [
+        { "video": "city_park.mp4", "label": "City park loop", "cadence": [70, 80] },
+        { "video": "nature_trail.mp4", "end": "10:00", "label": "Into the woods", "cadence": [75, 85] }
+      ]
+    }
+  ]
+}

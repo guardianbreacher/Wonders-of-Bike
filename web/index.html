@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedal Trails preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: outdoorsy, practical, a little proud, like a well-kept state park.
+   IDEA: a trailhead sign: routed wooden-brown placards with cream lettering, set over the trail itself.
+   PICTURE: the ride screen, a 16:9 trail view with the sign-style readouts, is the hero.
+   COLOUR and TYPE: forest #183a2a dominant, trail-sign brown #5b3a1e support, blaze yellow #f2c230 accent; Barlow Condensed numbers, Barlow text.
+   LAYOUT: modest title, then the stage full width, then three control panels in a row that stack on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#eef1ea,#0c1510);--ink:light-dark(#14231b,#e8eee9);--muted:light-dark(#53665a,#9fb3a6);
+--forest:#183a2a;--sign:#5b3a1e;--blaze:#f2c230;--panel:light-dark(#ffffff,#13221a);--line:light-dark(#d3dbd2,#243a2e);--good:#2f9e5b;--low:#d08a10;--high:#2f7fc4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--forest);color:#f3efe4;padding:18px max(5vw,16px) 16px}
+h1{font:700 clamp(32px,5vw,46px)/1.05 "Barlow Condensed",sans-serif;margin:0;letter-spacing:.01em;text-wrap:balance}
+header p{margin:4px 0 0;color:#c9d6cc;max-width:70ch}
+main{padding:20px max(5vw,16px) 48px;max-width:1240px;margin:0 auto}
+.stage{position:relative;aspect-ratio:16/9;background:#0b130e;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px #0004}
+.stage:fullscreen{border-radius:0;aspect-ratio:auto}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.scene{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;gap:12px;padding:14px 18px 30px;background:linear-gradient(#000b,#0000)}
+.seg{font:700 clamp(20px,3vw,32px)/1.05 "Barlow Condensed";color:#fff}
+.cue{color:var(--blaze);font-weight:600}.small{color:#cfd9d2;font-size:14px}
+.center{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:700 clamp(22px,3.4vw,40px)/1.1 "Barlow Condensed";color:#fff;text-shadow:0 2px 12px #000;padding:20px}
+.bottom{padding:24px 14px 12px;background:linear-gradient(#0000,#000c)}
+.bar{height:7px;border-radius:4px;background:#ffffff30;margin:0 4px 10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--blaze)}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.tile{background:var(--sign);border:2px solid #f3efe455;border-radius:10px;color:#f3efe4;text-align:center;padding:4px 4px 6px;transition:background .3s}
+.tile b{display:block;font:700 clamp(22px,3.3vw,40px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;opacity:.85;white-space:nowrap}
+.tile.good{background:var(--good)}.tile.low{background:var(--low)}.tile.high{background:var(--high)}
+.banner{position:absolute;left:50%;top:26%;transform:translateX(-50%);background:#183a2ae6;border:2px solid var(--blaze);color:#fff;border-radius:12px;padding:10px 22px;text-align:center;font:700 clamp(18px,2.4vw,26px)/1.2 "Barlow Condensed";display:none;max-width:90%}
+.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel h2{font:700 24px/1.1 "Barlow Condensed";margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:light-dark(#f4f6f2,#1b2e23);color:var(--ink);cursor:pointer}
+button.main{background:var(--forest);color:#fff;border-color:var(--forest)}
+button.pedal{width:100%;min-height:72px;font:700 26px "Barlow Condensed";background:var(--blaze);color:#2a1d07;border:0}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blaze);outline-offset:2px}
+input[type=text],input[type=number],select{min-height:44px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:light-dark(#fff,#0f1b15);color:var(--ink)}
+input[type=text]{flex:1 1 220px}input[type=number]{width:5.5em;text-align:right}
+input[type=range]{width:100%;accent-color:var(--forest);min-height:44px}
+label{color:var(--muted);font-size:15px}
+.note{color:var(--muted);font-size:14px;margin:6px 0 0}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:12px;text-align:center;color:var(--muted)}
+.drop.over{border-color:var(--blaze)}
+.big{font:700 34px "Barlow Condensed";font-variant-numeric:tabular-nums}
+#msg:not(:empty){margin-top:10px;padding:10px 12px;border-radius:9px;background:light-dark(#fff4dc,#2b2210);border:1px solid var(--low);color:var(--ink);font-size:15px}
+#msg a{color:inherit;font-weight:600}
+/* quieter overlay */
+.tile{background:#00000059;border:1px solid #ffffff22}.tile b{font-size:clamp(18px,2.4vw,30px)}
+.tile.good{background:#2f9e5b99}.tile.low{background:#d08a1099}.tile.high{background:#2f7fc499}
+.center{font-size:clamp(18px,2.4vw,28px)}
+.mini{position:absolute;left:12px;bottom:10px;font:600 14px Barlow,sans-serif;color:#ffffffd0;background:#00000055;padding:3px 10px;border-radius:999px;display:none;pointer-events:none;font-variant-numeric:tabular-nums}
+.stage[data-hud=min] .top,.stage[data-hud=min] .tiles,.stage[data-hud=min] .bar{display:none}
+.stage[data-hud=min] .bottom,.stage[data-hud=min] .top{background:none}
+.stage[data-hud=min] .mini{display:block}
+.stage[data-hud=min] .center{font-size:18px;align-items:end;padding-bottom:42px;text-shadow:0 1px 6px #000}
+.stage[data-hud=min] .banner{top:12px;font-size:16px;padding:4px 14px;border-width:1px;background:#00000066}
+.stage[data-hud=off] .hud,.stage[data-hud=off] .center,.stage[data-hud=off] .banner,.stage[data-hud=off] .mini{display:none!important}
+.stage{cursor:pointer}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg2.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg2 button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;font-weight:600}
+.seg2.three button{align-items:center}
+.seg2 button small{color:var(--muted);font-size:13px;font-weight:400}
+.seg2 button[aria-pressed=true]{background:var(--forest);color:#fff;border-color:var(--forest)}
+.seg2 button[aria-pressed=true] small{color:#d4e3d8}
+@media(max-width:900px){.panels{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.top{padding:8px 10px}.small{display:none}.tile span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pedal Trails: try a ride in your browser</h1>
+  <p>Load a video, then pedal with the Pedal button or the space bar (one tap per pedal stroke). The video moves only when you do. This works the same way as the Peloton app.</p>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <svg class="scene" id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d58b"/><stop offset=".55" stop-color="#9cc7a8"/><stop offset="1" stop-color="#3f6f52"/></linearGradient>
+      <linearGradient id="path" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8bd8a"/><stop offset="1" stop-color="#a77d4c"/></linearGradient>
+      <g id="tree"><path d="M0 0 L-46 120 L46 120Z" fill="#1d4a33"/><path d="M0 50 L-58 190 L58 190Z" fill="#183f2b"/><path d="M-4 0 L0 0 L0 190" stroke="#183f2b"/><rect x="-7" y="188" width="14" height="40" fill="#4a3018"/></g></defs>
+      <rect width="1600" height="900" fill="url(#sky)"/>
+      <circle cx="1180" cy="210" r="70" fill="#fbe7a6"/>
+      <path d="M0 520 Q300 400 600 470 T1200 430 T1600 470 V900 H0Z" fill="#5f8f6c"/>
+      <path d="M0 600 Q400 520 800 580 T1600 560 V900 H0Z" fill="#3f6f52"/>
+      <path d="M700 900 C760 760 790 650 800 560 C810 650 860 760 980 900Z" fill="url(#path)"/>
+      <use href="#tree" x="220" y="420"/><use href="#tree" x="380" y="470" transform="scale(1)"/><use href="#tree" x="1280" y="430"/><use href="#tree" x="1440" y="480"/><use href="#tree" x="560" y="500"/><use href="#tree" x="1100" y="500"/>
+    </svg>
+    <video id="vid" playsinline preload="auto" hidden></video>
+    <div class="hud">
+      <div class="top">
+        <div><div class="small" id="course">No video loaded</div><div class="seg" id="seg">Pick a trail below</div><div class="cue" id="cue"></div><div class="small" id="next"></div></div>
+        <div style="text-align:right"><div class="small" id="src">Pedaling: on-screen</div></div>
+      </div>
+      <div class="bottom">
+        <div class="bar"><i id="prog"></i></div>
+        <div class="tiles">
+          <div class="tile" id="tCad"><span>CADENCE</span><b id="vCad">0</b><span id="sCad">rpm</span></div>
+          <div class="tile"><span>OUTPUT</span><b id="vPow">--</b><span>watts</span></div>
+          <div class="tile"><span>SPEED</span><b id="vSpd">0×</b><span id="sSpd">trail pace</span></div>
+          <div class="tile"><span>TIME</span><b id="vTime">0:00</b><span>ride time</span></div>
+          <div class="tile"><span>DISTANCE</span><b id="vDist">0.00</b><span>miles</span></div>
+          <div class="tile"><span>ON TARGET</span><b id="vTgt">--</b><span>of the time</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="center" id="center">Load a video to begin</div>
+    <div class="banner" id="banner"></div>
+    <div class="mini" id="mini"></div>
+  </div>
+
+  <div class="panels">
+    <section class="panel">
+      <h2>1. Trail video</h2>
+      <div class="drop" id="drop">Drop a video file here, or <button id="pick">choose a file</button><input type="file" id="file" accept="video/*" hidden></div>
+      <div class="row"><input type="text" id="url" placeholder="https://archive.org/details/..." aria-label="Video link"><button id="go">Open link</button></div>
+      <p class="note">Inside the Claude viewer, only files from your computer can play. Links (archive.org pages, Plex, .mp4) work when you open pedal-trails-preview.html from the project files in Chrome or Edge.</p>
+      <div class="row"><button id="free" class="main">Free ride</button><button id="intv">Interval workout</button><button id="fs">Full screen</button></div>
+      <div id="msg" role="status"></div>
+    </section>
+    <section class="panel">
+      <h2>2. Pedal</h2>
+      <button class="pedal" id="tap">Tap to pedal (or Space)</button>
+      <div class="row" style="justify-content:space-between"><span class="big" id="cadBig">0 rpm</span><span><button data-c="-10">−10</button> <button data-c="10">+10</button> <button data-c="0">Stop</button></span></div>
+      <input type="range" id="slider" min="0" max="130" value="0" aria-label="Cadence">
+      <div class="row"><button data-c="60">Easy 60</button><button data-c="75">Cruise 75</button><button data-c="95">Fast 95</button><button id="ble" hidden>Bluetooth sensor</button></div>
+      <p class="note">The slider holds a steady cadence. Tapping overrides it, and the trail stops about two seconds after you stop tapping.</p>
+    </section>
+    <section class="panel">
+      <h2>3. Ride style</h2>
+      <div class="seg2" role="group" aria-label="Ride style">
+        <button data-mode="follow">Outdoor ride<small>Speed follows your pedaling</small></button>
+        <button data-mode="zone">Zone ride<small>Plays only in your rpm range</small></button>
+      </div>
+      <select id="mode" hidden><option value="follow">follow</option><option value="zone">zone</option><option value="zonefollow">zonefollow</option></select>
+      <div id="followOpts">
+        <label for="ref" style="display:block;margin-top:10px">Speed link: normal speed at <b id="refOut">75</b> rpm</label>
+        <input type="range" id="ref" min="40" max="110" step="5" value="75">
+        <p class="note" id="refEx"></p>
+        <div class="row"><label for="max">Top speed</label><input type="number" id="max" value="2" step="0.25" min="1" max="4"> ×</div>
+      </div>
+      <div id="zoneOpts">
+        <div class="row"><label>Zone</label><input type="number" id="zmin" value="60" aria-label="Zone lowest rpm"> to <input type="number" id="zmax" value="110" aria-label="Zone highest rpm"> rpm</div>
+        <label class="row"><input type="checkbox" id="zf"> Inside the zone, speed still follows pedaling</label>
+        <p class="note">Intervals use each section's own cadence target as the zone.</p>
+      </div>
+      <h2 style="margin-top:16px">Display</h2>
+      <div class="seg2 three" role="group" aria-label="On-screen display">
+        <button data-hud="full">Full</button><button data-hud="min">Minimal</button><button data-hud="off">Hidden</button>
+      </div>
+      <div class="row"><button id="snd">Sound: on</button></div>
+      <p class="note">Click the video or press H to switch the display. Press M to turn sound on or off.</p>
+    </section>
+  </div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const vid=$('vid'),stage=$('stage');
+const S={cad:0,taps:[],lastTap:0,bleCad:null,bleAt:0,power:NaN,cur:0,rate:0,course:null,seg:0,loaded:false,started:false,ride:0,dist:0,lastT:-1,tgt:0,inT:0,title:'',last:performance.now()};
+const num=(id,d)=>{const v=parseFloat($(id).value);return isNaN(v)?d:v};
+const cfg=()=>({mode:$('mode').value,zmin:num('zmin',60),zmax:num('zmax',110),ref:num('ref',75),max:num('max',2),stop:20,up:.8,down:2,mph:3});
+let saved={};try{saved=JSON.parse(localStorage.getItem('pt-cfg2')||'{}')}catch(e){}
+for(const k of['mode','zmin','zmax','ref','max'])if(saved[k]!=null)$(k).value=saved[k];
+S.hud=saved.hud||'min';S.sound=saved.sound!==false;
+function save(){try{const o={hud:S.hud,sound:S.sound};for(const j of['mode','zmin','zmax','ref','max'])o[j]=$(j).value;localStorage.setItem('pt-cfg2',JSON.stringify(o))}catch(e){}}
+for(const k of['zmin','zmax','ref','max'])$(k).addEventListener('input',()=>{save();syncUi()});
+function syncUi(){const m=$('mode').value;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode==='follow'?m==='follow':m!=='follow')));
+  $('zf').checked=m==='zonefollow';$('followOpts').hidden=m==='zone';$('zoneOpts').hidden=m==='follow';
+  const r=num('ref',75),mx=num('max',2);$('refOut').textContent=r;
+  $('refEx').textContent=[50,70,90,110].map(c=>c+' rpm \u2192 '+Math.min(mx,c/r).toFixed(1)+'\u00d7').join(' \u00b7 ');
+  stage.dataset.hud=S.hud;document.querySelectorAll('[data-hud]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(b.dataset.hud===S.hud))});
+  $('snd').textContent='Sound: '+(S.sound?'on':'off')}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{$('mode').value=b.dataset.mode==='follow'?'follow':($('zf').checked?'zonefollow':'zone');save();syncUi()}));
+$('zf').addEventListener('change',()=>{$('mode').value=$('zf').checked?'zonefollow':'zone';save();syncUi()});
+document.querySelectorAll('button[data-hud]').forEach(b=>b.addEventListener('click',()=>{S.hud=b.dataset.hud;save();syncUi()}));
+const HUDS=['full','min','off'];
+function cycleHud(){S.hud=HUDS[(HUDS.indexOf(S.hud)+1)%3];save();syncUi()}
+stage.addEventListener('click',e=>{if(S.loaded)cycleHud()});
+function setSound(on){S.sound=on;S.needGesture=false;vid.muted=!on;if(on&&S.loaded&&!vid.paused)vid.play().catch(()=>{});save();syncUi()}
+$('snd').addEventListener('click',()=>setSound(!S.sound));
+// Browsers only allow sound after you interact with the page: any tap/click/key turns it on.
+const unlock=()=>{if(S.needGesture&&S.sound){vid.muted=false;S.needGesture=false}};
+addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
+function playVid(){vid.muted=!S.sound||!!S.needGesture;const p=vid.play();
+  if(p)p.catch(()=>{if(vid.muted)return;vid.muted=true;S.needGesture=true;vid.play().catch(()=>{})})}
+const msg=(t,links)=>{const m=$('msg');m.textContent=t;for(const [label,href] of (links||[])){m.appendChild(document.createElement('br'));const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener';a.textContent=label;m.appendChild(a)}};
+const hosted=location.protocol!=='file:';
+const notice=t=>{S.notice=t};
+const clock=s=>{s=Math.max(0,Math.floor(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
+
+function cadence(){const now=performance.now();
+  if(S.bleCad!==null&&now-S.bleAt<3000)return S.bleCad;
+  if(S.taps.length>1&&now-S.lastTap<2200){const t=S.taps.slice(-5),iv=(t[t.length-1]-t[0])/(t.length-1);return now-S.lastTap>iv*1.8?0:60000/iv}
+  return S.cad}
+function setCad(c){S.cad=Math.max(0,Math.min(150,c));S.taps=[];$('slider').value=S.cad}
+document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{const c=+b.dataset.c;setCad(c===0?0:(Math.abs(c)===10?S.cad+c:c))}));
+$('slider').addEventListener('input',e=>{S.cad=+e.target.value;S.taps=[]});
+function tap(){const n=performance.now();if(n-S.lastTap>2500)S.taps=[];S.taps.push(n);S.lastTap=n;if(S.taps.length>6)S.taps.shift()}
+$('tap').addEventListener('pointerdown',e=>{e.preventDefault();tap()});
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)tap()}
+  else if(e.key==='h'||e.key==='H')cycleHud();else if(e.key==='m'||e.key==='M')setSound(!S.sound)});
+
+function segment(){return S.course?S.course.segs[S.seg]:null}
+function zone(seg,c){return seg&&seg.cad?seg.cad:[c.zmin,c.zmax]}
+function target(cad,seg,c){
+  if(c.mode!=='follow'){const z=zone(seg,c);if(cad<=0||cad<z[0]||cad>z[1])return 0;if(c.mode==='zone')return 1}
+  if(cad<c.stop)return 0;return Math.min(c.max,Math.max(.3,cad/Math.max(10,c.ref)))}
+
+function intervals(d){const w=d*.15,cool=d*.1,mid=d-w-cool,b=mid/6;
+  const L=[['Cruise',[70,80],'Settle into a steady rhythm.'],['Climb',[60,70],'Hill ahead: add resistance, slow your legs.'],['Cruise',[70,80],'Recover. Easy breathing.'],['Push',[85,95],'Pick it up: faster legs.'],['Cruise',[70,80],'Recover and enjoy the view.'],['Sprint',[95,110],'Sprint! Spin as fast as you can hold.']];
+  return [{label:'Warm up',start:0,end:w,cad:[60,75],cue:'Ease in and find your legs.'},...L.map((x,i)=>({label:x[0],start:w+i*b,end:w+(i+1)*b,cad:x[1],cue:x[2]})),{label:'Cool down',start:w+mid,end:d,cad:[60,70],cue:'Bring it home gently.'}]}
+function startRide(kind){
+  if(!S.loaded){msg('Load a video first.');return}
+  const d=vid.duration||0;
+  S.course={name:S.title+(kind==='intv'?' intervals':''),segs:kind==='intv'&&d?intervals(d):[{label:'Free ride',start:0,end:d,cad:null,cue:''}]};
+  S.seg=0;S.ride=0;S.dist=0;S.tgt=0;S.inT=0;S.started=false;S.cur=0;vid.currentTime=0;S.lastT=0;
+  showSeg();msg('');
+  vid.pause();
+}
+function showSeg(){const s=segment();if(!s)return;
+  if(S.course.segs.length>1)banner(s.label+(s.cad?' · '+s.cad[0]+'–'+s.cad[1]+' rpm':'')+(s.cue?'\n'+s.cue:''))}
+let bt;function banner(t){const b=$('banner');b.textContent=t;b.style.whiteSpace='pre-line';b.style.display='block';clearTimeout(bt);bt=setTimeout(()=>b.style.display='none',5500)}
+
+function loadSrc(src,title){
+  S.notice='';S.fallback=null;S.loaded=false;S.course=null;S.title=title;vid.hidden=false;$('scene').style.display='none';
+  $('course').textContent=title;$('seg').textContent='Loading...';
+  vid.src=src;vid.load();
+}
+vid.addEventListener('loadedmetadata',()=>{S.loaded=true;$('seg').textContent='Ready: press Free ride or Interval workout';startRide('free')});
+vid.addEventListener('error',()=>{
+  if(S.fallback&&S.fallback.length){const next=S.fallback.shift(),keep=S.fallback;loadSrc(next,S.title);S.fallback=keep;return}
+  if(S.fallback&&S.fallback.files){const f=S.fallback.files;S.fallback=null;S.loaded=false;S.notice='Couldn\u2019t find a playable file';msg('Couldn\u2019t find a playable video in that archive.org item. Pick one from its file list, download it and drop it above.',f);return}
+  S.loaded=false;S.notice='Couldn\u2019t play that video';$('seg').textContent='Couldn\u2019t play that video';
+  msg(location.protocol==='file:'||!/claude/.test(location.host)?'The browser couldn\u2019t play this video. An H.264 MP4 works best.':'The Claude viewer blocks videos from other websites. Download this page and open it in Chrome to use links, or pick a file from your computer.')});
+$('pick').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)loadSrc(URL.createObjectURL(f),f.name.replace(/\.[^.]+$/,''))});
+const drop=$('drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];if(f)loadSrc(URL.createObjectURL(f),f.name.replace(/\.[^.]+$/,''))});
+
+async function openLink(u){
+  u=u.trim();if(!/^https?:\/\//i.test(u)){msg('Paste a link starting with http:// or https://');return}
+  const a=u.match(/archive\.org\/details\/([^/?#]+)(?:\/([^?#]+))?/i);
+  const files=a?[['Open this item\u2019s file list on archive.org','https://archive.org/download/'+a[1]+'/']]:[['Open the link in a new tab',u]];
+  if(hosted){
+    notice('Links can\u2019t play inside the Claude viewer');
+    msg('The Claude viewer only plays video files from your computer. It blocks videos from other websites. To ride this one, either download the video file'+(a?' (the .mp4 in the file list, the smaller "ia.mp4" streams best)':'')+' and drop it above, or open pedal-trails-preview.html from the project files in Chrome or Edge, where links work.',files);
+    return}
+  msg('Finding the video...');notice('Finding the video...');
+  try{
+    if(a){const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),12000);
+      const r=await fetch('https://archive.org/metadata/'+a[1],{signal:ctl.signal});clearTimeout(tm);if(!r.ok)throw new Error('archive.org answered '+r.status);const j=await r.json();
+      const name=a[2]?decodeURIComponent(a[2]):pickArchive(j.files||[]);if(!name)throw new Error('No playable video in that item');
+      msg('');loadSrc('https://archive.org/download/'+a[1]+'/'+name.split('/').map(encodeURIComponent).join('/'),(j.metadata&&j.metadata.title)||a[1]);return}
+    if(/\/library\/metadata\//.test(u)&&/X-Plex-Token=/i.test(u)){const x=new URL(u);const r=await fetch(u,{headers:{Accept:'application/xml'}});
+      const d=new DOMParser().parseFromString(await r.text(),'text/xml');const p=d.querySelector('Part');if(!p)throw new Error('Plex didn\u2019t list a media file');
+      const v=d.querySelector('Video');msg('');loadSrc(x.origin+p.getAttribute('key')+'?X-Plex-Token='+encodeURIComponent(x.searchParams.get('X-Plex-Token')),(v&&v.getAttribute('title'))||'Plex video');return}
+    msg('');loadSrc(u,decodeURIComponent(u.split('/').pop().split('?')[0]).replace(/\.[^.]+$/,'')||'Online video');
+  }catch(e){
+    if(a&&!a[2]){ // lookup blocked: try archive.org's usual file names directly (video playback needs no lookup)
+      const base='https://archive.org/download/'+a[1]+'/'+encodeURIComponent(a[1]);
+      const fb=[base+'_512kb.mp4',base+'.mp4'];fb.files=files;msg('');loadSrc(base+'.ia.mp4',a[1].replace(/[-_]/g,' '));S.fallback=fb;return}
+    notice('Couldn\u2019t open that link');
+    msg('Couldn\u2019t look up that link ('+(e.name==='AbortError'?'timed out':e.message)+'). You can download the video yourself and drop it above.',files)}
+}
+function pickArchive(files){let orig=null,bps=0,der=null,rank=99;
+  for(const f of files){const n=(f.name||'').toLowerCase(),fmt=(f.format||'').toLowerCase();if(!/\.(mp4|m4v|webm|ogv|mov|mkv)$/.test(n))continue;
+    const isO=f.source==='original'||(!f.source&&fmt==='mpeg4');
+    if(isO){if(!orig){orig=f.name;const len=String(f.length||0).includes(':')?String(f.length).split(':').reduce((t,p)=>t*60+ +p,0):+f.length;bps=len?(+f.size*8/len):0}continue}
+    const r=fmt==='h.264 ia'?0:fmt==='h.264'?1:fmt.includes('512kb')?2:fmt.includes('mpeg4')?3:n.endsWith('.mp4')?4:5;if(r<rank){rank=r;der=f.name}}
+  return orig&&(!der||(bps&&bps<=12e6))?orig:(der||orig)}
+$('go').addEventListener('click',()=>openLink($('url').value));
+$('url').addEventListener('keydown',e=>{if(e.key==='Enter')openLink(e.target.value)});
+$('url').addEventListener('paste',()=>setTimeout(()=>openLink($('url').value),0));
+$('free').addEventListener('click',()=>startRide('free'));
+syncUi();
+$('intv').addEventListener('click',()=>startRide('intv'));
+$('fs').addEventListener('click',()=>{(stage.requestFullscreen?stage.requestFullscreen():Promise.reject()).catch(()=>msg('Full screen isn\u2019t allowed here.'))});
+
+if(navigator.bluetooth){$('ble').hidden=false;$('ble').addEventListener('click',connectBle)}
+async function connectBle(){
+  try{const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]},{services:[0x1816]},{services:[0x1818]}]});
+    const g=await dev.gatt.connect();let ch=null,kind='';
+    for(const [svc,chr,k] of [[0x1826,0x2ad2,'ftms'],[0x1816,0x2a5b,'csc'],[0x1818,0x2a63,'cps']]){try{ch=await(await g.getPrimaryService(svc)).getCharacteristic(chr);kind=k;break}catch(e){}}
+    if(!ch)throw new Error('no cadence data');
+    let lr=-1,lt=-1,lc=0,lca=0;
+    const crank=(r,t)=>{const n=performance.now();if(lr>=0){const dr=(r-lr)&65535,dt=(t-lt)&65535;if(dr&&dt){lc=dr*60*1024/dt;lca=n}}else lca=n;lr=r;lt=t;return n-lca>3000?0:lc};
+    ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;let c=null;
+      if(kind==='ftms'){const f=v.getUint16(0,true);let i=2;if(!(f&1))i+=2;if(f&2)i+=2;if(f&4){c=v.getUint16(i,true)/2;i+=2}if(f&8)i+=2;if(f&16)i+=3;if(f&32)i+=2;if(f&64)S.power=v.getInt16(i,true)}
+      else if(kind==='csc'){const f=v.getUint8(0);let i=1;if(f&1)i+=6;if(f&2)c=crank(v.getUint16(i,true),v.getUint16(i+2,true))}
+      else{const f=v.getUint16(0,true);S.power=v.getInt16(2,true);let i=4;if(f&1)i+=1;if(f&4)i+=2;if(f&16)i+=6;if(f&32)c=crank(v.getUint16(i,true),v.getUint16(i+2,true))}
+      if(c!==null){S.bleCad=c;S.bleAt=performance.now()}});
+    await ch.startNotifications();$('src').textContent='Pedaling: '+(dev.name||'Bluetooth sensor');
+  }catch(e){msg('Bluetooth: '+e.message)}
+}
+
+function judge(v,z){if(!z)return'';return v<z[0]?'low':v>z[1]?'high':'good'}
+setInterval(()=>{
+  const now=performance.now(),dt=Math.min(.5,(now-S.last)/1000);S.last=now;
+  const c=cfg(),cad=cadence(),seg=segment();
+  const tgt=S.course?target(cad,seg,c):0;
+  let tau=tgt>S.cur?c.up:c.down;if(tgt===0&&c.mode!=='follow')tau=Math.min(tau,.4);
+  S.cur+= (tgt-S.cur)*(1-Math.exp(-dt/tau));if(Math.abs(S.cur-tgt)<.005)S.cur=tgt;
+  S.rate=S.cur<.18?0:Math.max(.3,S.cur);
+  if(S.loaded&&S.course){
+    if(S.rate<=0){if(!vid.paused)vid.pause()}
+    else{if(Math.abs(vid.playbackRate-S.rate)>.03)vid.playbackRate=S.rate;if(vid.paused&&!vid.ended)playVid()}
+    const t=vid.currentTime;if(S.lastT>=0&&t>S.lastT&&t-S.lastT<3)S.dist+=(t-S.lastT)*c.mph/3600;S.lastT=t;
+    if(S.rate>0)S.started=true;
+    if(S.started&&!vid.ended){S.ride+=dt;if(seg&&seg.cad&&S.rate>0){S.tgt+=dt;if(cad>=seg.cad[0]&&cad<=seg.cad[1])S.inT+=dt}
+      else if(c.mode!=='follow'&&S.rate>0){S.tgt+=dt;const z=zone(seg,c);if(cad>=z[0]&&cad<=z[1])S.inT+=dt}}
+    if(seg&&seg.end&&t>=seg.end-0.05&&S.seg<S.course.segs.length-1){S.seg++;showSeg()}
+  }
+  // HUD
+  const z=S.course&&(c.mode!=='follow'||(seg&&seg.cad))?zone(seg,c):null;
+  $('vCad').textContent=Math.round(cad);$('sCad').textContent=z?'target '+z[0]+'–'+z[1]:'rpm';
+  $('tCad').className='tile '+judge(cad,z);
+  $('cadBig').textContent=Math.round(cad)+' rpm';
+  $('mini').textContent=Math.round(cad)+' rpm \u00b7 '+(S.rate?S.rate.toFixed(1):'0')+'\u00d7'+(z?' \u00b7 zone '+z[0]+'\u2013'+z[1]:'')+(S.course&&S.course.segs.length>1&&seg?' \u00b7 '+seg.label:'')+(S.needGesture?' \u00b7 click for sound':'');
+  $('vPow').textContent=isNaN(S.power)?'--':Math.round(S.power);
+  $('vSpd').textContent=S.rate?S.rate.toFixed(1)+'×':'0×';$('sSpd').textContent=(S.rate*c.mph).toFixed(1)+' mph trail';
+  $('vTime').textContent=clock(S.ride);$('vDist').textContent=S.dist.toFixed(2);
+  $('vTgt').textContent=S.tgt>5?Math.round(100*S.inT/S.tgt)+'%':'--';
+  if(S.course&&seg){$('course').textContent=S.course.name+(S.course.segs.length>1?' · '+(S.seg+1)+' of '+S.course.segs.length:'');
+    $('seg').textContent=seg.label;$('cue').textContent=seg.cue||'';
+    const len=Math.max(1,(seg.end||vid.duration||1)-seg.start);$('prog').style.width=Math.min(100,100*(vid.currentTime-seg.start)/len)+'%';
+    const left=Math.max(0,(seg.end||vid.duration||0)-vid.currentTime)*c.mph/3600;
+    $('next').textContent=S.seg+1<S.course.segs.length?'Next: '+S.course.segs[S.seg+1].label+' in '+left.toFixed(2)+' mi':left.toFixed(2)+' mi to the finish'}
+  let ct='';
+  if(!S.loaded)ct=S.notice||(vid.hidden?'Load a video to begin':'Loading...');
+  else if(vid.ended)ct='Trail complete! '+clock(S.ride)+' · '+S.dist.toFixed(2)+' mi';
+  else if(S.rate<=0){if(c.mode!=='follow'){const zz=zone(seg,c);ct=(cad>zz[1]?'Ease off: ':'Pedal at ')+zz[0]+'–'+zz[1]+' rpm to play'}else ct=S.started?'Keep pedaling to move':'Start pedaling to begin'}
+  $('center').textContent=ct;$('center').style.display=ct?'grid':'none';
+},100);
+}
+</script>
+</body>
+</html>

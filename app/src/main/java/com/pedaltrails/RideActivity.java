@@ -1,0 +1,781 @@
+package com.pedaltrails;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.media.MediaPlayer;
+import android.media.PlaybackParams;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+import java.util.Locale;
+
+/** The ride: full-screen video whose speed follows your pedaling, plus the course HUD. */
+public class RideActivity extends Activity implements SurfaceHolder.Callback, MetricSource.Listener {
+    public static final String EXTRA_COURSE = "course";
+    private static final String TAG = "PedalTrails.Ride";
+    private static final long TICK_MS = 100;
+
+    private Prefs prefs;
+    private Course course;
+    private int segIndex = 0;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
+    // player
+    private FrameLayout videoFrame;
+    private SurfaceView surface;
+    private SurfaceHolder holder;
+    private MediaPlayer mp;
+    private String loadedVideo;
+    private boolean prepared, playing, finished;
+    private float appliedRate = 0;
+    private int pendingSeekMs = -1;
+    private int videoW, videoH, durationMs;
+    private int lastPosMs = -1;
+    private boolean buffering, resolving;
+    /** Links (archive.org pages, Plex items) already turned into stream URLs. */
+    private final java.util.Map<String, String> resolved = new java.util.HashMap<String, String>();
+
+    // metrics
+    private MetricSource source;
+    private ManualSource manual;
+    private volatile Metrics latest = Metrics.EMPTY;
+    private volatile String status = "";
+    private volatile boolean statusGood;
+    private final SpeedController speed = new SpeedController();
+    private float rate;
+    private long lastTickAt;
+
+    // stats
+    private boolean started;
+    private double rideSec, movingSec, distanceM;
+    private double cadSum, cadSamples, powSum, powSamples, targetSec, inTargetSec;
+
+    // views
+    private TextView courseText, segText, cueText, statusText, nextText, centerText, bannerText;
+    private ProgressBar segProgress;
+    private Tile cadTile, resTile, powTile, speedTile, timeTile, distTile;
+    private LinearLayout manualPanel;
+    private TextView manualValue;
+    private FrameLayout summary;
+    private View topBar, tilesRow, bottomBar;
+    private TextView miniText;
+    /** On-screen display: "full", "min" (one small line) or "off" (nothing). */
+    private String hud;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        prefs = new Prefs(this);
+        hud = prefs.hud();
+        course = (Course) getIntent().getSerializableExtra(EXTRA_COURSE);
+        if (course == null || course.segments.isEmpty()) { finish(); return; }
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        buildUi();
+        holder = surface.getHolder();
+        holder.addCallback(this);
+    }
+
+    // ===================== lifecycle =====================
+
+    @Override protected void onResume() {
+        super.onResume();
+        hideSystemUi();
+        startSource(Sources.create(this, prefs));
+        lastTickAt = SystemClock.elapsedRealtime();
+        handler.post(tick);
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        handler.removeCallbacks(tick);
+        if (source != null) source.stop();
+        pausePlayer();
+        speed.reset();
+    }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        handler.removeCallbacksAndMessages(null);
+        releasePlayer();
+    }
+
+    @Override public void onBackPressed() {
+        if (summary.getVisibility() == View.VISIBLE) { finish(); return; }
+        endRide(false);
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemUi();
+    }
+
+    private void hideSystemUi() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+    }
+
+    // ===================== metrics source =====================
+
+    private void startSource(MetricSource s) {
+        source = s;
+        manual = s instanceof ManualSource ? (ManualSource) s : null;
+        manualPanel.setVisibility(manual != null ? View.VISIBLE : View.GONE);
+        applyHud();
+        updateManualLabel();
+        latest = Metrics.EMPTY;
+        s.start(this);
+    }
+
+    @Override public void onMetrics(Metrics m) { latest = m; }
+
+    @Override public void onStatus(final String s) {
+        status = s;
+        statusGood = s.endsWith("connected") || s.startsWith("On-screen");
+    }
+
+    @Override public void onFailed(final String reason) {
+        handler.post(new Runnable() { @Override public void run() {
+            if (isFinishing() || source instanceof ManualSource) return;
+            source.stop();
+            showBanner(reason + "\nUsing the on-screen speed control instead.", 9000);
+            startSource(new ManualSource());
+        }});
+    }
+
+    // ===================== main loop =====================
+
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            long now = SystemClock.elapsedRealtime();
+            float dt = Math.min(0.5f, (now - lastTickAt) / 1000f);
+            lastTickAt = now;
+            step(dt);
+            handler.postDelayed(this, TICK_MS);
+        }
+    };
+
+    private void step(float dt) {
+        Metrics m = latest;
+        if (!m.isFresh(3000)) m = new Metrics(0, Float.NaN, Float.NaN, 0);
+        float target = finished || buffering ? 0 : SpeedController.targetFor(m, prefs, segment());
+        rate = speed.update(target, dt, prefs);
+        if (!finished) applyRate(rate);
+
+        Course.Segment seg = segment();
+        if (prepared && mp != null) {
+            int pos = safePosition();
+            if (lastPosMs >= 0 && pos > lastPosMs && pos - lastPosMs < 3000) {
+                distanceM += (pos - lastPosMs) / 1000.0 * filmedMps();
+            }
+            lastPosMs = pos;
+            if (!finished && seg != null && seg.endSec >= 0 && pos >= seg.endSec * 1000) {
+                advanceSegment();
+            }
+        }
+
+        // stats
+        float cad = Float.isNaN(m.cadence) ? 0 : m.cadence;
+        if (!started && rate > 0) started = true;
+        if (started && !finished) {
+            rideSec += dt;
+            if (rate > 0) movingSec += dt;
+            if (cad > 0) { cadSum += cad * dt; cadSamples += dt; }
+            if (!Float.isNaN(m.power) && m.power > 0) { powSum += m.power * dt; powSamples += dt; }
+            if (seg != null && seg.hasCadenceTarget() && rate > 0) {
+                targetSec += dt;
+                if (cad >= seg.cadMin && cad <= seg.cadMax) inTargetSec += dt;
+            }
+        }
+        updateHud(m, seg);
+    }
+
+    private double filmedMps() { return prefs.filmedMph() * 0.44704; }
+
+    private Course.Segment segment() {
+        return segIndex < course.segments.size() ? course.segments.get(segIndex) : null;
+    }
+
+    // ===================== course flow =====================
+
+    private void startSegment(int i) {
+        segIndex = i;
+        Course.Segment s = segment();
+        if (s == null) return;
+        int startMs = (int) Math.round(s.startSec * 1000);
+        if (s.video.equals(loadedVideo) && mp != null) {
+            if (prepared) {
+                int pos = safePosition();
+                if (Math.abs(pos - startMs) > 1500 || !playing && pos >= durationMs - 500) {
+                    mp.seekTo(startMs);
+                    lastPosMs = -1;
+                }
+            } else {
+                pendingSeekMs = startMs;
+            }
+        } else {
+            loadVideo(s.video, startMs);
+        }
+        if (course.segments.size() > 1 || s.cue.length() > 0) {
+            String head = s.label + (s.hasCadenceTarget() ? "  ·  " + range(s.cadMin, s.cadMax) + " rpm" : "");
+            showBanner(s.cue.length() > 0 ? head + "\n" + s.cue : head, 6000);
+        }
+    }
+
+    private void advanceSegment() {
+        if (segIndex + 1 >= course.segments.size()) {
+            endRide(true);
+        } else {
+            startSegment(segIndex + 1);
+        }
+    }
+
+    private void endRide(boolean completed) {
+        finished = true;
+        pausePlayer();
+        showSummary(completed);
+    }
+
+    private void restart() {
+        summary.setVisibility(View.GONE);
+        finished = false;
+        started = false;
+        rideSec = movingSec = distanceM = cadSum = cadSamples = powSum = powSamples = targetSec = inTargetSec = 0;
+        speed.reset();
+        startSegment(0);
+    }
+
+    // ===================== video player =====================
+
+    private void loadVideo(final String video, final int startMs) {
+        releasePlayer();
+        if (StreamResolver.needsResolving(video) && !resolved.containsKey(video)) {
+            resolving = true;
+            loadedVideo = video;
+            new Thread(new Runnable() { @Override public void run() {
+                String url = null, err = null;
+                try {
+                    StreamResolver.Result r = StreamResolver.resolve(video);
+                    url = r.url;
+                } catch (Exception e) {
+                    err = e.getMessage();
+                }
+                final String fUrl = url, fErr = err;
+                handler.post(new Runnable() { @Override public void run() {
+                    resolving = false;
+                    if (isFinishing() || !video.equals(loadedVideo)) return;
+                    if (fUrl == null) {
+                        showError("Couldn't find a playable video at that link.\n" + (fErr == null ? "" : fErr));
+                        return;
+                    }
+                    resolved.put(video, fUrl);
+                    loadedVideo = null;
+                    loadVideo(video, startMs);
+                }});
+            }}, "ResolveLink").start();
+            return;
+        }
+        String playUrl = resolved.containsKey(video) ? resolved.get(video) : video;
+        loadedVideo = video;
+        prepared = false;
+        pendingSeekMs = startMs > 0 ? startMs : -1;
+        lastPosMs = -1;
+        mp = new MediaPlayer();
+        try {
+            if (holder != null && holder.getSurface() != null && holder.getSurface().isValid()) {
+                mp.setDisplay(holder);
+            }
+            if (playUrl.startsWith("content://") || StreamResolver.isRemote(playUrl)) {
+                mp.setDataSource(this, Uri.parse(playUrl));
+            } else {
+                mp.setDataSource(playUrl);
+            }
+        } catch (Exception e) {
+            showError("Couldn't open the video:\n" + video);
+            return;
+        }
+        mp.setScreenOnWhilePlaying(true);
+        mp.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+            @Override public void onPrepared(MediaPlayer p) {
+                if (p != mp) return;
+                prepared = true;
+                durationMs = p.getDuration();
+                if (!prefs.videoAudio()) p.setVolume(0f, 0f);
+                if (course.autoIntervals && durationMs > 0) {
+                    course.buildIntervals(durationMs / 1000.0);
+                    showBanner(segment().label + "\n" + segment().cue, 6000);
+                }
+                if (pendingSeekMs > 0) p.seekTo(pendingSeekMs);
+                pendingSeekMs = -1;
+                layoutVideo(p.getVideoWidth(), p.getVideoHeight());
+            }
+        });
+        mp.setOnVideoSizeChangedListener(new MediaPlayer.OnVideoSizeChangedListener() {
+            @Override public void onVideoSizeChanged(MediaPlayer p, int w, int h) { layoutVideo(w, h); }
+        });
+        mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+            @Override public void onCompletion(MediaPlayer p) {
+                if (p != mp || finished) return;
+                playing = false;
+                appliedRate = 0;
+                advanceSegment();
+            }
+        });
+        mp.setOnInfoListener(new MediaPlayer.OnInfoListener() {
+            @Override public boolean onInfo(MediaPlayer p, int what, int extra) {
+                if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) buffering = true;
+                else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) buffering = false;
+                return false;
+            }
+        });
+        mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+            @Override public boolean onError(MediaPlayer p, int what, int extra) {
+                Log.w(TAG, "player error " + what + "/" + extra);
+                showError((StreamResolver.isRemote(resolved.containsKey(loadedVideo) ? resolved.get(loadedVideo) : String.valueOf(loadedVideo))
+                        ? "The stream stopped or can't be played (error " : "This video can't be played on this device (error ")
+                        + what + "/" + extra + ").\nH.264 MP4 at 1080p or lower works best.");
+                return true;
+            }
+        });
+        mp.prepareAsync();
+    }
+
+    private void layoutVideo(int w, int h) {
+        if (w <= 0 || h <= 0) return;
+        videoW = w;
+        videoH = h;
+        int W = videoFrame.getWidth(), H = videoFrame.getHeight();
+        if (W == 0 || H == 0) {
+            videoFrame.post(new Runnable() { @Override public void run() { layoutVideo(videoW, videoH); } });
+            return;
+        }
+        float sx = (float) W / w, sy = (float) H / h;
+        float s = prefs.fillScreen() ? Math.max(sx, sy) : Math.min(sx, sy);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(w * s), Math.round(h * s), Gravity.CENTER);
+        surface.setLayoutParams(lp);
+    }
+
+    private int safePosition() {
+        try { return mp.getCurrentPosition(); } catch (Exception e) { return lastPosMs < 0 ? 0 : lastPosMs; }
+    }
+
+    private void applyRate(float r) {
+        if (!prepared || mp == null) return;
+        if (r <= 0) {
+            if (playing) pausePlayer();
+            return;
+        }
+        if (playing && Math.abs(r - appliedRate) < 0.04f) return;
+        if (!setSpeed(r)) return;
+        if (!playing) {
+            try { mp.start(); } catch (Exception e) { return; }
+            playing = true;
+        }
+        appliedRate = r;
+    }
+
+    private boolean setSpeed(float r) {
+        try {
+            mp.setPlaybackParams(new PlaybackParams().setSpeed(r).setPitch(1f)
+                    .setAudioFallbackMode(PlaybackParams.AUDIO_FALLBACK_MODE_DEFAULT));
+            return true;
+        } catch (Exception e) {
+            // Some audio paths can't time-stretch this far; keep the picture going silently.
+            try {
+                mp.setPlaybackParams(new PlaybackParams().setSpeed(r).setPitch(1f)
+                        .setAudioFallbackMode(PlaybackParams.AUDIO_FALLBACK_MODE_MUTE));
+                return true;
+            } catch (Exception e2) {
+                Log.w(TAG, "speed " + r + " rejected", e2);
+                return false;
+            }
+        }
+    }
+
+    private void pausePlayer() {
+        if (mp != null && playing) {
+            try { mp.pause(); } catch (Exception ignored) {}
+        }
+        playing = false;
+        appliedRate = 0;
+    }
+
+    private void releasePlayer() {
+        if (mp != null) {
+            try { mp.release(); } catch (Exception ignored) {}
+        }
+        mp = null;
+        prepared = false;
+        playing = false;
+        appliedRate = 0;
+        buffering = false;
+        loadedVideo = null;
+    }
+
+    @Override public void surfaceCreated(SurfaceHolder h) {
+        if (mp != null) {
+            try { mp.setDisplay(h); } catch (Exception ignored) {}
+        } else if (!finished && !resolving) {
+            startSegment(segIndex);
+        }
+    }
+
+    @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hh) {}
+
+    @Override public void surfaceDestroyed(SurfaceHolder h) {
+        if (mp != null) {
+            try { mp.setDisplay(null); } catch (Exception ignored) {}
+        }
+    }
+
+    // ===================== HUD =====================
+
+    private void updateHud(Metrics m, Course.Segment seg) {
+        float cad = Float.isNaN(m.cadence) ? 0 : m.cadence;
+        float[] zone = SpeedController.gated(prefs) || (seg != null && seg.hasCadenceTarget())
+                ? SpeedController.zone(seg, prefs) : null;
+        cadTile.set(Ui.fmt0(cad), zone != null ? "target " + range(zone[0], zone[1]) : "rpm",
+                zone == null ? 0 : judge(cad, zone[0], zone[1]));
+        resTile.set(Ui.fmt0(m.resistance),
+                seg != null && seg.hasResistanceTarget() ? "target " + range(seg.resMin, seg.resMax) : "%",
+                Float.isNaN(m.resistance) ? 0 : judge(m.resistance, seg == null ? Float.NaN : seg.resMin, seg == null ? Float.NaN : seg.resMax));
+        powTile.set(Ui.fmt0(m.power), "watts", 0);
+        float mph = rate * prefs.filmedMph();
+        speedTile.set(rate <= 0 ? "0×" : String.format(Locale.US, "%.1f×", rate),
+                prefs.metric() ? Ui.fmt1(mph * 1.609344f) + " km/h trail" : Ui.fmt1(mph) + " mph trail", 0);
+        timeTile.set(Ui.clock((long) rideSec), "ride time", 0);
+        distTile.set(Ui.fmt1((float) distanceUnits(distanceM)), prefs.metric() ? "km" : "miles", 0);
+
+        courseText.setText(course.name + (course.segments.size() > 1
+                ? "  ·  " + (segIndex + 1) + " of " + course.segments.size() : ""));
+        segText.setText(seg == null ? "" : seg.label);
+        cueText.setText(seg == null ? "" : seg.cue);
+        cueText.setVisibility(seg != null && seg.cue.length() > 0 ? View.VISIBLE : View.GONE);
+        statusText.setText(status);
+        statusText.setTextColor(statusGood ? 0xFF8FE3B0 : Ui.SUN);
+
+        // progress and what's next
+        if (seg != null && prepared && durationMs > 0) {
+            double end = seg.endSec >= 0 ? seg.endSec : durationMs / 1000.0;
+            double pos = Math.max(seg.startSec, (lastPosMs < 0 ? 0 : lastPosMs) / 1000.0);
+            double len = Math.max(1, end - seg.startSec);
+            segProgress.setProgress((int) (1000 * Math.min(1, (pos - seg.startSec) / len)));
+            double leftM = Math.max(0, end - pos) * filmedMps();
+            String left = String.format(Locale.US, "%.2f %s", distanceUnits(leftM), prefs.metric() ? "km" : "mi");
+            if (segIndex + 1 < course.segments.size()) {
+                nextText.setText("Next: " + course.segments.get(segIndex + 1).label + " in " + left);
+            } else {
+                nextText.setText(left + " to the finish");
+            }
+        }
+        String mini = Math.round(cad) + " rpm  ·  " + (rate <= 0 ? "0" : String.format(Locale.US, "%.1f", rate)) + "×";
+        if (zone != null) mini += "  ·  zone " + range(zone[0], zone[1]);
+        if (seg != null && course.segments.size() > 1) mini += "  ·  " + seg.label;
+        miniText.setText(mini);
+        if (finished || "off".equals(hud)) {
+            centerText.setVisibility(View.GONE);
+        } else if (resolving) {
+            centerText.setText("Finding the video...");
+            centerText.setVisibility(View.VISIBLE);
+        } else if (!prepared) {
+            centerText.setText("Loading trail...");
+            centerText.setVisibility(View.VISIBLE);
+        } else if (buffering) {
+            centerText.setText("Buffering...");
+            centerText.setVisibility(View.VISIBLE);
+        } else if (rate <= 0) {
+            if (SpeedController.gated(prefs)) {
+                float[] z = SpeedController.zone(seg, prefs);
+                float c = Float.isNaN(m.cadence) ? 0 : m.cadence;
+                centerText.setText((c > z[1] ? "Ease off: " : "Pedal at ") + range(z[0], z[1]) + " rpm to play");
+            } else {
+                centerText.setText(started ? "Keep pedaling to move" : "Start pedaling to begin");
+            }
+            centerText.setVisibility(View.VISIBLE);
+        } else {
+            centerText.setVisibility(View.GONE);
+        }
+    }
+
+    private double distanceUnits(double meters) {
+        return prefs.metric() ? meters / 1000.0 : meters / 1609.344;
+    }
+
+    /** -1 below target, 0 no target, 1 in target, 2 above. */
+    private static int judge(float v, float lo, float hi) {
+        if (Float.isNaN(lo) || Float.isNaN(v)) return 0;
+        if (v < lo) return -1;
+        if (v > hi) return 2;
+        return 1;
+    }
+
+    private static String range(float a, float b) {
+        return Math.round(a) + "–" + Math.round(b);
+    }
+
+    private final Runnable hideBanner = new Runnable() {
+        @Override public void run() { bannerText.setVisibility(View.GONE); }
+    };
+
+    private void showBanner(String text, long ms) {
+        if ("off".equals(hud)) return;
+        bannerText.setTextSize("full".equals(hud) ? 24 : 16);
+        bannerText.setText(text);
+        bannerText.setVisibility(View.VISIBLE);
+        handler.removeCallbacks(hideBanner);
+        handler.postDelayed(hideBanner, ms);
+    }
+
+    private void showError(String msg) {
+        finished = true;
+        centerText.setText(msg);
+        centerText.setVisibility(View.VISIBLE);
+    }
+
+    private void updateManualLabel() {
+        if (manualValue != null && manual != null) manualValue.setText(Math.round(manual.getCadence()) + " rpm");
+    }
+
+    // ===================== layout =====================
+
+    private void buildUi() {
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+
+        videoFrame = new FrameLayout(this);
+        surface = new SurfaceView(this);
+        videoFrame.addView(surface, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        root.addView(videoFrame, new FrameLayout.LayoutParams(-1, -1));
+
+        // ---- top bar
+        LinearLayout top = Ui.row(this);
+        topBar = top;
+        top.setGravity(Gravity.TOP);
+        top.setPadding(dp(24), dp(16), dp(24), dp(28));
+        top.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x88000000, 0x00000000}));
+        LinearLayout left = Ui.column(this);
+        courseText = Ui.text(this, "", 16, Ui.MUTED, false);
+        segText = Ui.text(this, "", 30, Color.WHITE, true);
+        cueText = Ui.text(this, "", 18, Ui.SUN, false);
+        nextText = Ui.text(this, "", 16, Ui.MUTED, false);
+        left.addView(courseText);
+        left.addView(segText);
+        left.addView(cueText);
+        left.addView(nextText);
+        top.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout right = Ui.column(this);
+        right.setGravity(Gravity.END);
+        statusText = Ui.text(this, "", 15, Ui.MUTED, false);
+        right.addView(statusText);
+        right.addView(Ui.button(this, "End ride", 0xAA8B2E2E, new View.OnClickListener() {
+            @Override public void onClick(View v) { endRide(false); }
+        }), Ui.wrap(this, 6));
+        top.addView(right);
+        root.addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+
+        // ---- banner (segment cues, notices)
+        bannerText = Ui.text(this, "", 26, Color.WHITE, true);
+        bannerText.setGravity(Gravity.CENTER);
+        bannerText.setBackground(Ui.rounded(0xCC1B5E3E, dp(16)));
+        bannerText.setPadding(dp(32), dp(18), dp(32), dp(18));
+        bannerText.setVisibility(View.GONE);
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        blp.topMargin = dp(150);
+        root.addView(bannerText, blp);
+
+        // ---- center message
+        centerText = Ui.text(this, "Loading trail...", 26, Color.WHITE, true);
+        centerText.setGravity(Gravity.CENTER);
+        centerText.setShadowLayer(8, 0, 0, Color.BLACK);
+        root.addView(centerText, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+
+        // ---- bottom HUD
+        LinearLayout bottom = Ui.column(this);
+        bottomBar = bottom;
+        bottom.setPadding(dp(20), dp(30), dp(20), dp(16));
+        bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{0xDD000000, 0x00000000}));
+
+        manualPanel = Ui.row(this);
+        manualPanel.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        manualPanel.addView(Ui.text(this, "On-screen pedaling: ", 16, Ui.MUTED, false));
+        manualValue = Ui.text(this, "0 rpm", 22, Color.WHITE, true);
+        manualValue.setPadding(dp(8), 0, dp(8), 0);
+        addManualButton("Stop", -1);
+        addManualButton("−10", -10);
+        manualPanel.addView(manualValue);
+        addManualButton("+10", 10);
+        addManualButton("Easy 60", 1060);
+        addManualButton("Cruise 75", 1075);
+        addManualButton("Fast 95", 1095);
+        bottom.addView(manualPanel, new LinearLayout.LayoutParams(-1, -2));
+
+        segProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        segProgress.setMax(1000);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, dp(8));
+        plp.setMargins(dp(6), dp(8), dp(6), dp(8));
+        bottom.addView(segProgress, plp);
+
+        LinearLayout tiles = Ui.row(this);
+        cadTile = addTile(tiles, "CADENCE");
+        resTile = addTile(tiles, "RESISTANCE");
+        powTile = addTile(tiles, "OUTPUT");
+        speedTile = addTile(tiles, "SPEED");
+        timeTile = addTile(tiles, "TIME");
+        distTile = addTile(tiles, "DISTANCE");
+        bottom.addView(tiles, new LinearLayout.LayoutParams(-1, -2));
+        tilesRow = tiles;
+        root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+
+        // ---- minimal display: one quiet line in the corner
+        miniText = Ui.text(this, "", 15, 0xD0FFFFFF, true);
+        miniText.setBackground(Ui.rounded(0x55000000, dp(20)));
+        miniText.setPadding(dp(12), dp(4), dp(12), dp(4));
+        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
+        mlp.setMargins(dp(14), 0, 0, dp(12));
+        root.addView(miniText, mlp);
+
+        // Tap the video to cycle Full -> Minimal -> Hidden.
+        videoFrame.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hud = "full".equals(hud) ? "min" : "min".equals(hud) ? "off" : "full";
+                prefs.put("hud", hud);
+                applyHud();
+            }
+        });
+
+        // ---- summary
+        summary = new FrameLayout(this);
+        summary.setBackgroundColor(0xEE0B120E);
+        summary.setVisibility(View.GONE);
+        summary.setClickable(true);
+        root.addView(summary, new FrameLayout.LayoutParams(-1, -1));
+
+        setContentView(root);
+        applyHud();
+    }
+
+    private void applyHud() {
+        boolean full = "full".equals(hud), off = "off".equals(hud);
+        topBar.setVisibility(full ? View.VISIBLE : View.GONE);
+        tilesRow.setVisibility(full ? View.VISIBLE : View.GONE);
+        segProgress.setVisibility(full ? View.VISIBLE : View.GONE);
+        bottomBar.setBackground(full ? new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{0x99000000, 0x00000000}) : null);
+        miniText.setVisibility("min".equals(hud) ? View.VISIBLE : View.GONE);
+        // On-screen pedaling buttons stay unless the display is fully hidden.
+        bottomBar.setVisibility(off ? View.GONE : View.VISIBLE);
+        if (off) bannerText.setVisibility(View.GONE);
+        centerText.setTextSize(full ? 26 : 18);
+        FrameLayout.LayoutParams clp = (FrameLayout.LayoutParams) centerText.getLayoutParams();
+        if (clp != null) {
+            clp.gravity = full ? Gravity.CENTER : Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            clp.bottomMargin = full ? 0 : dp(manual != null ? 90 : 46);
+            centerText.setLayoutParams(clp);
+        }
+    }
+
+    private void addManualButton(String label, final int delta) {
+        manualPanel.addView(Ui.button(this, label, 0xCC2E5E46, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (manual == null) return;
+                if (delta == -1) manual.setCadence(0);
+                else if (delta > 1000) manual.setCadence(delta - 1000);
+                else manual.setCadence(manual.getCadence() + delta);
+                updateManualLabel();
+            }
+        }), Ui.wrap(this, 4));
+    }
+
+    private Tile addTile(LinearLayout row, String label) {
+        Tile t = new Tile(label);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMargins(dp(6), 0, dp(6), 0);
+        row.addView(t.view, lp);
+        return t;
+    }
+
+    private int dp(float v) { return Ui.dp(this, v); }
+
+    private class Tile {
+        final LinearLayout view;
+        final TextView value, sub;
+        final GradientDrawable bg;
+
+        Tile(String label) {
+            view = Ui.column(RideActivity.this);
+            view.setGravity(Gravity.CENTER_HORIZONTAL);
+            view.setPadding(dp(8), dp(8), dp(8), dp(10));
+            bg = Ui.rounded(0x55000000, dp(12));
+            view.setBackground(bg);
+            view.addView(Ui.text(RideActivity.this, label, 13, Ui.MUTED, true));
+            value = Ui.text(RideActivity.this, "--", 30, Color.WHITE, true);
+            sub = Ui.text(RideActivity.this, "", 14, Ui.MUTED, false);
+            view.addView(value);
+            view.addView(sub);
+        }
+
+        void set(String v, String s, int state) {
+            value.setText(v);
+            sub.setText(state == -1 ? s + "  ↑" : state == 2 ? s + "  ↓" : s);
+            int c = state == 1 ? 0x991E7A46 : state == -1 ? 0x999A6A00 : state == 2 ? 0x991F5C99 : 0x55000000;
+            bg.setColor(c);
+        }
+    }
+
+    private void showSummary(boolean completed) {
+        summary.removeAllViews();
+        LinearLayout col = Ui.column(this);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.addView(Ui.text(this, completed ? "Trail complete!" : "Ride ended", 40, Color.WHITE, true));
+        col.addView(Ui.text(this, course.name, 20, Ui.MUTED, false));
+        String units = prefs.metric() ? "km" : "miles";
+        StringBuilder sb = new StringBuilder();
+        sb.append("Ride time   ").append(Ui.clock((long) rideSec)).append('\n');
+        sb.append("Moving time   ").append(Ui.clock((long) movingSec)).append('\n');
+        sb.append("Trail distance   ").append(String.format(Locale.US, "%.2f %s", distanceUnits(distanceM), units)).append('\n');
+        if (cadSamples > 0) sb.append("Average cadence   ").append(Math.round(cadSum / cadSamples)).append(" rpm\n");
+        if (powSamples > 0) {
+            sb.append("Average output   ").append(Math.round(powSum / powSamples)).append(" W\n");
+            sb.append("Energy   ").append(Math.round(powSum / 1000.0)).append(" kJ\n");
+        }
+        if (targetSec > 5) sb.append("Time on target cadence   ").append(Math.round(100 * inTargetSec / targetSec)).append("%\n");
+        TextView stats = Ui.text(this, sb.toString().trim(), 24, Color.WHITE, false);
+        stats.setGravity(Gravity.CENTER);
+        stats.setLineSpacing(0, 1.35f);
+        col.addView(stats, Ui.wrap(this, 24));
+        LinearLayout buttons = Ui.row(this);
+        buttons.addView(Ui.button(this, "Ride again", Ui.ACCENT, new View.OnClickListener() {
+            @Override public void onClick(View v) { restart(); }
+        }), Ui.wrap(this, 10));
+        buttons.addView(Ui.button(this, "Done", 0xFF3A4A42, new View.OnClickListener() {
+            @Override public void onClick(View v) { finish(); }
+        }), Ui.wrap(this, 10));
+        if (!completed) {
+            buttons.addView(Ui.button(this, "Keep riding", 0xFF3A4A42, new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    summary.setVisibility(View.GONE);
+                    finished = false;
+                }
+            }), Ui.wrap(this, 10));
+        }
+        col.addView(buttons);
+        summary.addView(col, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        summary.setVisibility(View.VISIBLE);
+    }
+}
