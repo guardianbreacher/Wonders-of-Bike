@@ -5,6 +5,17 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.7.0] - 2026-12-05
+### Added
+- Echelon bikes (their own Bluetooth format): cadence and resistance, in the app and the browser.
+  Bikes with Echelon's 2025 firmware lock are recognised and the app says it can't read them.
+- Keiser M3i / M3 bikes, which broadcast instead of pairing: cadence, power, gear and heart rate.
+  The Android app reads them directly; browsers need Chrome's experimental Web Bluetooth flag.
+- A "Which Bluetooth bikes work" list in the README.
+### Changed
+- Bluetooth scanning finds every bike or sensor the app can read, including brand bikes, not only standard ones.
+- "Bluetooth sensor" is now "Bluetooth bike or sensor".
+
 ## [0.6.0] - 2026-12-05
 ### Changed
 - Renamed the app to **Wonders of Bike** (launcher name, screens, web app, APK file `WondersOfBike.apk`).

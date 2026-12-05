@@ -9,7 +9,7 @@ It's inspired by the "ride through real places" exercise-bike idea. It uses no
 names, art, music or other material from any theme park.
 
 - Web app: https://guardianbreacher.github.io/wonders-of-bike/ (install it from the browser as an app)
-- `WondersOfBike.apk`: ready to install (version 0.6.0, debug-signed)
+- `WondersOfBike.apk`: ready to install (version 0.7.0, debug-signed)
 - `web/index.html` (also `wonders-of-bike-preview.html`): a browser version for trying rides on a computer
 - `app/src/main/java/com/pedaltrails/`: source code (plain Java, no extra libraries)
 - `build.sh`: builds the APK on Linux without Android Studio
@@ -98,8 +98,29 @@ The app picks automatically. You can choose under **Settings → Cadence source*
 | Source | Works on | Notes |
 |---|---|---|
 | **Peloton bike** | Original Bike and Bike+ | Reads cadence, output and resistance from the bike's own sensors. Peloton doesn't document this. See the warning below. |
-| **Bluetooth sensor** | Any tablet | Any standard Bluetooth cadence sensor (CSC), power meter (CPS) or smart bike (FTMS). A ~$25 crank-arm cadence pod works. **Settings → Find sensors**. |
+| **Bluetooth bike or sensor** | Any tablet | Smart bikes and trainers (FTMS), Echelon and Keiser M3 bikes, power meters (CPS) and cadence sensors (CSC). A ~$25 crank-arm cadence pod works on any bike. **Settings → Find sensors**. See the bike list below. |
 | **On-screen buttons** | Anything | Stop / −10 / +10 / Easy / Cruise / Fast buttons. Good for testing at a desk, and the automatic fallback. |
+
+### Which Bluetooth bikes work
+
+Most bikes made in the last few years speak a standard Bluetooth format, and those all work. A few brands use
+their own format, and some lock it. This is the honest list. **None of these has been tested on a real bike yet.**
+
+| Bike | Works? | What you get |
+|---|---|---|
+| Any bike or trainer with **Bluetooth FTMS**. Look for "FTMS" or "works with Zwift over Bluetooth" in its specs. Checked: Stages SB20 (Stages support page); Schwinn IC4 / IC8 and Bowflex C6 (connect to Zwift over Bluetooth, per Bowflex and Zwift's forum) | Yes | Cadence, power, usually resistance, sometimes heart rate |
+| Bikes that send **standard Bluetooth power or cadence** (CPS / CSC), for example the Concept2 BikeErg (per Concept2's firmware notes) | Yes | Cadence, power if sent |
+| **Keiser M3i / M3** (broadcasts, never pairs) | Android app: yes. Browser: only with Chrome's experimental flag (chrome://flags/#enable-experimental-web-platform-features) | Cadence, power, gear, heart rate |
+| **Echelon** bikes on firmware from before July 2025 | Yes | Cadence and resistance (Echelon doesn't send power) |
+| **Echelon** bikes updated since July 2025 | **No.** Echelon's firmware added an authentication lock for other apps. The app tells you when it sees this. | Use a clip-on cadence sensor |
+| **Peloton** on its own tablet | Yes, through the Peloton option above (not Bluetooth; Peloton bikes don't broadcast) | Cadence, output, resistance |
+| Peloton or another bike through a **bridge** that re-broadcasts it as FTMS (for example the QZ app) | Yes, as an FTMS bike | Whatever the bridge sends |
+| **NordicTrack / ProForm** (iFit) bikes | Not directly. iFit uses its own unpublished format. Use a bridge such as QZ, or a cadence sensor. | |
+| Old bikes with no Bluetooth, or with ANT+ only (some Life Fitness / ICG bikes, for example) | Not directly. Add a Bluetooth cadence sensor. | Cadence |
+
+Bike lists come from manufacturer support pages, Zwift's forum and the open-source QZ (qdomyos-zwift) project's compatibility notes. Models not named here may still work: what matters is the format the bike sends.
+The Echelon lock is reported by [404 Media (Aug 27, 2025)](https://404media.co/developer-unlocks-newly-enshittified-echelon-exercise-bikes-but-cant-legally-release-his-software/).
+The Echelon and Keiser formats come from a single open-source project.
 
 **About the Peloton sensors.** There is no official API. The app uses the same method
 as the open-source [Grupetto](https://github.com/doudar/grupetto) project (still
@@ -263,7 +284,7 @@ can upgrade the app without uninstalling it (which would delete the videos).
 | `RideActivity.java` | Video player, speed control, course flow, on-screen display, summary |
 | `SpeedController.java` | Cadence/power → playback speed, with momentum (speed-up/coast-down) |
 | `PelotonBikeSource.java` | Peloton's internal sensor service (Bike+ polling and original-Bike callback) |
-| `BleSource.java` | Bluetooth FTMS / cycling cadence / cycling power sensors |
+| `BleSource.java` | Bluetooth FTMS / cycling cadence / cycling power sensors, Echelon and Keiser M3 bikes |
 | `ManualSource.java` | On-screen cadence |
 | `StreamResolver.java` | archive.org and Plex links → playable stream URLs |
 | `Course.java` | Course model, `courses.json` parsing, auto interval workout |

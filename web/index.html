@@ -148,7 +148,7 @@ label{color:var(--muted);font-size:15px}
       <button class="pedal" id="tap">Tap to pedal (or Space)</button>
       <div class="row" style="justify-content:space-between"><span class="big" id="cadBig">0 rpm</span><span><button data-c="-10">−10</button> <button data-c="10">+10</button> <button data-c="0">Stop</button></span></div>
       <input type="range" id="slider" min="0" max="130" value="0" aria-label="Cadence">
-      <div class="row"><button data-c="60">Easy 60</button><button data-c="75">Cruise 75</button><button data-c="95">Fast 95</button><button id="ble" hidden>Bluetooth cadence sensor</button><button id="hrb" hidden>Heart rate monitor</button></div>
+      <div class="row"><button data-c="60">Easy 60</button><button data-c="75">Cruise 75</button><button data-c="95">Fast 95</button><button id="ble" hidden>Bluetooth bike or sensor</button><button id="hrb" hidden>Heart rate monitor</button></div>
       <div class="row"><label for="resIn">Resistance (if your bike can't send it)</label><input type="number" id="resIn" min="0" max="100" placeholder="--" aria-label="Resistance"></div>
       <p class="note" id="btNote" hidden>This browser can't use Bluetooth sensors (Safari, Firefox and every iPhone browser except Bluefy). Use the slider or tap to pedal, or open the app in Chrome or Edge.</p>
       <p class="note">The slider holds a steady cadence. Tapping overrides it, and the trail stops about two seconds after you stop tapping.</p>
@@ -366,10 +366,39 @@ async function connectHr(){
 }
 function heartRate(){const n=performance.now();if(S.hr&&n-S.hrAt<5000)return S.hr;if(S.bikeHr&&n-S.bikeHrAt<5000)return S.bikeHr;return NaN}
 function resistance(){if(S.res!=null&&performance.now()-S.resAt<5000)return S.res;const r=parseFloat($('resIn').value);return isNaN(r)?NaN:r}
+const ECH='0bf669f1-45f2-11e7-9598-0800200c9a66',echId=n=>'0bf669f'+n+'-45f2-11e7-9598-0800200c9a66';
+const echFrame=(cmd,...d)=>{const f=[0xf0,cmd,d.length,...d];f.push(f.reduce((a,b)=>a+b,0)&255);return new Uint8Array(f)};
+function bikeCad(c){S.bleCad=c;S.bleAt=performance.now()}
+// Echelon bikes: own service. Bikes with Echelon's 2025 firmware lock are detected and reported, not unlocked.
+async function echelon(dev,svc){
+  const w=await svc.getCharacteristic(echId(2));let cad=0,timer=null;
+  const onv=e=>{const v=e.target.value;if(v.byteLength<2||v.getUint8(0)!==0xf0)return;const c=v.getUint8(1);
+    if(c===0xe0&&v.byteLength===8){clearInterval(timer);dev.gatt.disconnect();$('src').textContent='Pedaling: on-screen';
+      msg('This Echelon bike has Echelon\u2019s 2025 firmware lock, which stops it sharing pedaling data with any app but Echelon\u2019s. Wonders of Bike can\u2019t read it. A clip-on Bluetooth cadence sensor works instead.');return}
+    if(c===0xd2&&v.byteLength===5){S.res=v.getUint8(3);S.resAt=performance.now();bikeCad(cad)}
+    if(c===0xd1&&v.byteLength===13){cad=v.getUint8(10);bikeCad(cad)}};
+  for(const n of [3,4]){try{const ch=await svc.getCharacteristic(echId(n));ch.addEventListener('characteristicvaluechanged',onv);await ch.startNotifications()}catch(e){}}
+  for(const f of [echFrame(0xa1),echFrame(0xa1),echFrame(0xa1),echFrame(0xa1),echFrame(0xa3),echFrame(0xa1),echFrame(0xb0,1)])await w.writeValue(f);
+  let n=1;timer=setInterval(()=>{w.writeValue(echFrame(0xa0,n)).catch(()=>{});n=n>=255?1:n+1},1000);
+  dev.addEventListener('gattserverdisconnected',()=>clearInterval(timer));
+  $('src').textContent='Pedaling: Echelon '+(dev.name||'bike');
+}
+// Keiser M3 bikes never connect; they broadcast. Reading broadcasts needs Chrome's experimental Web Bluetooth flag.
+function parseKeiser(v){let i=0;if(v.byteLength>=2&&v.getUint8(0)===2&&v.getUint8(1)===1)i=2;if(v.byteLength<i+16||v.getUint8(i)!==6)return null;
+  const minor=v.getUint8(i+1);i+=2;const r={cad:v.getUint16(i+2,true)/10,hr:v.getUint16(i+4,true)/10,power:v.getUint16(i+6,true)};
+  if(minor>=0x21&&v.byteLength>i+14)r.gear=v.getUint8(i+14);return r}
+async function keiser(dev){
+  if(!dev.watchAdvertisements){msg('Keiser M3 bikes broadcast their numbers instead of connecting. This browser can\u2019t read broadcasts yet. In Chrome or Edge, turn on chrome://flags/#enable-experimental-web-platform-features and restart the browser, or use the Android app.');return}
+  dev.addEventListener('advertisementreceived',e=>{const d=e.manufacturerData&&e.manufacturerData.get(0x0102);const k=d&&parseKeiser(d);if(!k)return;
+    const n=performance.now();bikeCad(k.cad);S.power=k.power;if(k.hr>0){S.bikeHr=k.hr;S.bikeHrAt=n}if(k.gear!=null){S.res=k.gear;S.resAt=n}});
+  await dev.watchAdvertisements();$('src').textContent='Pedaling: Keiser M3 (start pedaling to wake it)';
+}
 async function connectBle(){
-  try{const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]},{services:[0x1816]},{services:[0x1818]}]});
+  try{const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]},{services:[0x1816]},{services:[0x1818]},{services:[ECH]},{namePrefix:'ECH'},{namePrefix:'M3'}],optionalServices:[0x1826,0x1816,0x1818,ECH],optionalManufacturerData:[0x0102]});
+    if((dev.name||'').startsWith('M3'))return keiser(dev);
     const g=await dev.gatt.connect();let ch=null,kind='';
     for(const [svc,chr,k] of [[0x1826,0x2ad2,'ftms'],[0x1816,0x2a5b,'csc'],[0x1818,0x2a63,'cps']]){try{ch=await(await g.getPrimaryService(svc)).getCharacteristic(chr);kind=k;break}catch(e){}}
+    if(!ch){try{return await echelon(dev,await g.getPrimaryService(ECH))}catch(e){}}
     if(!ch)throw new Error('no cadence data');
     let lr=-1,lt=-1,lc=0,lca=0;
     const crank=(r,t)=>{const n=performance.now();if(lr>=0){const dr=(r-lr)&65535,dt=(t-lt)&65535;if(dr&&dt){lc=dr*60*1024/dt;lca=n}}else lca=n;lr=r;lt=t;return n-lca>8000?0:lc};

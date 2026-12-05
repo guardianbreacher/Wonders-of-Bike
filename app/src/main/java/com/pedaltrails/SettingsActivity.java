@@ -111,7 +111,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                 "Also: Vol − / Vol + on the ride screen (Full display), or the tablet's own volume buttons.");
         toggle("Fill the screen (crop edges)", "fillScreen", prefs.fillScreen());
 
-        section("Bluetooth sensor (fallback)");
+        section("Bluetooth bike or sensor");
         bleStatus = Ui.text(this, prefs.bleAddress().length() > 0
                 ? "Saved: " + prefs.bleName() + " (" + prefs.bleAddress() + ")" : "None saved", 16, Ui.MUTED, false);
         content.addView(bleStatus);
@@ -123,6 +123,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
             @Override public void onClick(View v) {
                 prefs.put("bleAddress", "");
                 prefs.put("bleName", "");
+                prefs.put("bleKind", BleSource.KIND_STANDARD);
                 bleStatus.setText("None saved");
             }
         }), Ui.wrap(this, 4));
@@ -164,7 +165,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                         + "Peloton sensor service: " + (pelotonServiceInstalled() ? "installed" : "not found") + "\n"
                         + "Looks like Bike+: " + (PelotonBikeSource.looksLikeBikePlus() ? "yes" : "no") + "\n"
                         + "Video folder: " + (dir == null ? "unavailable" : dir.getAbsolutePath()) + "\n"
-                        + "Wonders of Bike 0.6.0", 15, Ui.MUTED, false);
+                        + "Wonders of Bike 0.7.0", 15, Ui.MUTED, false);
         diag.setTextIsSelectable(true);
         content.addView(diag);
     }
@@ -267,7 +268,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
         (hr ? hrList : bleList).removeAllViews();
         seen.clear();
         st.setText(hr ? "Scanning for 15 seconds... put the strap on (they sleep until they feel a heartbeat)."
-                : "Scanning for 15 seconds... spin the pedals to wake sensors up.");
+                : "Scanning for 15 seconds... pedal to wake the bike or sensor up. Smart bikes (FTMS), Echelon, Keiser M3, power meters and cadence sensors show up here.");
         BleSource.ScanListener l = new BleSource.ScanListener() {
             @Override public void onFound(final BluetoothDevice d, final String label) {
                 handler.post(new Runnable() { @Override public void run() { addFound(d, label, hr); } });
@@ -308,6 +309,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
             @Override public void onClick(View v) {
                 stopScan();
                 prefs.put("bleAddress", d.getAddress());
+                prefs.put("bleKind", BleSource.kindFor(d.getAddress()));
                 String n = d.getName() != null ? d.getName() : label;
                 prefs.put("bleName", n);
                 if (!PelotonBikeSource.isAvailable(SettingsActivity.this) || Prefs.SRC_MANUAL.equals(prefs.source())) {

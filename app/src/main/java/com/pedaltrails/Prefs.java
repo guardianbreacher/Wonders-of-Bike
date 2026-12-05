@@ -74,4 +74,5 @@ public final class Prefs {
 
     public String bleAddress() { return s("bleAddress", ""); }
     public String bleName() { return s("bleName", ""); }
+    public String bleKind() { return s("bleKind", BleSource.KIND_STANDARD); }
 }
