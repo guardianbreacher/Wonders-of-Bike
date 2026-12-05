@@ -8,8 +8,8 @@ Exercise courses add segments with cadence and resistance targets on top.
 It's inspired by the "ride through real places" exercise-bike idea. It uses no
 names, art, music or other material from any theme park.
 
-- Web app: https://guardianbreacher.github.io/wonders-of-bike/ (install it from the browser as an app)
-- `WondersOfBike.apk`: ready to install (version 0.7.1, debug-signed)
+- Web app: https://guardianbreacher.github.io/Wonders-of-Bike/ (install it from the browser as an app)
+- `WondersOfBike.apk`: ready to install (version 0.7.2, debug-signed)
 - `web/index.html` (also `wonders-of-bike-preview.html`): a browser version for trying rides on a computer
 - `app/src/main/java/com/pedaltrails/`: source code (plain Java, no extra libraries)
 - `build.sh`: builds the APK on Linux without Android Studio
@@ -245,7 +245,7 @@ If a course has a problem, such as a missing video, the home screen lists it.
 
 ## Try it on a computer first
 
-Open **https://guardianbreacher.github.io/wonders-of-bike/** in Chrome or Edge (YouTube links need this
+Open **https://guardianbreacher.github.io/Wonders-of-Bike/** in Chrome or Edge (YouTube links need this
 hosted address; opened as a file, YouTube refuses with error 153). You can also open `wonders-of-bike-preview.html` directly.
 Load a video file or paste a link (archive.org,
 Plex, .mp4). Then "pedal" with the slider, the preset buttons, or by tapping Space once per pedal stroke.
@@ -259,7 +259,7 @@ The project is a git repository, and each release has a tag (`git tag` lists the
 (0.3.0 → 0.4.0) and the last number for fixes (0.4.0 → 0.4.1). `CHANGELOG.md` lists what changed in each one.
 The APK, the preview HTML and the signing keystore are build outputs. They sit next to the repository but aren't committed.
 
-The code lives at https://github.com/guardianbreacher/wonders-of-bike. The full history also ships as
+The code lives at https://github.com/guardianbreacher/Wonders-of-Bike. The full history also ships as
 `wonders-of-bike.bundle`, a single-file git repository. To get a working copy with every
 version: `git clone wonders-of-bike.bundle wonders-of-bike`, then for example `git checkout v0.3.0`.
 

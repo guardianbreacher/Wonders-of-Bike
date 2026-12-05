@@ -1,5 +1,5 @@
 // Wonders of Bike offline cache. The app shell is cached; videos and YouTube are never cached.
-const CACHE = 'wonders-of-bike-v0.7.1';
+const CACHE = 'wonders-of-bike-v0.7.2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
