@@ -209,6 +209,9 @@ The project is a git repository, and each release has a tag (`git tag` lists the
 (0.3.0 → 0.4.0) and the last number for fixes (0.4.0 → 0.4.1). `CHANGELOG.md` lists what changed in each one.
 The APK, the preview HTML and the signing keystore are build outputs. They sit next to the repository but aren't committed.
 
+The full history ships as `pedal-trails.bundle`, a single-file git repository. To get a working copy with every
+version: `git clone pedal-trails.bundle pedal-trails`, then for example `git checkout v0.3.0`.
+
 ## 8. Building from source
 
 **Android Studio:** open this folder and run *Build → Build APK(s)*. (The Gradle files
