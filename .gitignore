@@ -4,6 +4,7 @@ build/
 .gradle/
 *.apk
 *.idsig
+WondersOfBike-source.zip
 PedalTrails-source.zip
 # signing key: kept in the project folder, not in history
 *.keystore
@@ -12,4 +13,5 @@ PedalTrails-source.zip
 local.properties
 *.iml
 .idea/
+wonders-of-bike-preview.html
 pedal-trails-preview.html

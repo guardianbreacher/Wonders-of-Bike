@@ -164,7 +164,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                         + "Peloton sensor service: " + (pelotonServiceInstalled() ? "installed" : "not found") + "\n"
                         + "Looks like Bike+: " + (PelotonBikeSource.looksLikeBikePlus() ? "yes" : "no") + "\n"
                         + "Video folder: " + (dir == null ? "unavailable" : dir.getAbsolutePath()) + "\n"
-                        + "Pedal Trails 0.5.0", 15, Ui.MUTED, false);
+                        + "Wonders of Bike 0.6.0", 15, Ui.MUTED, false);
         diag.setTextIsSelectable(true);
         content.addView(diag);
     }

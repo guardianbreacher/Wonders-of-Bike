@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pedal Trails</title>
+<title>Wonders of Bike</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#183a2a">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pedal Trails">
+<meta name="apple-mobile-web-app-title" content="Wonders of Bike">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -91,7 +91,7 @@ label{color:var(--muted);font-size:15px}
 </head>
 <body>
 <header>
-  <h1>Pedal Trails: try a ride in your browser</h1>
+  <h1>Wonders of Bike: try a ride in your browser</h1>
   <p>Load a video, then pedal with the Pedal button or the space bar (one tap per pedal stroke). The video moves only when you do. This works the same way as the Peloton app.</p>
 </header>
 <main>
@@ -182,6 +182,7 @@ label{color:var(--muted);font-size:15px}
   </div>
 </main>
 <script>
+const HOME='https://guardianbreacher.github.io/wonders-of-bike/';
 {
 const $=id=>document.getElementById(id);
 const vid=$('vid'),stage=$('stage');
@@ -295,7 +296,7 @@ async function openLink(u){
   const files=a?[['Open this item\u2019s file list on archive.org','https://archive.org/download/'+a[1]+'/']]:[['Open the link in a new tab',u]];
   if(hosted){
     notice('Links can\u2019t play inside the Claude viewer');
-    msg('The Claude viewer only plays video files from your computer. It blocks videos from other websites. To ride this one, either download the video file'+(a?' (the .mp4 in the file list, the smaller "ia.mp4" streams best)':'')+' and drop it above, or open pedal-trails-preview.html from the project files in Chrome or Edge, where links work.',files);
+    msg('The Claude viewer only plays video files from your computer. It blocks videos from other websites. To ride this one, either download the video file'+(a?' (the .mp4 in the file list, the smaller "ia.mp4" streams best)':'')+' and drop it above, or open the hosted app, where links work.',(files||[]).concat([['Open the hosted Wonders of Bike app',HOME]]));
     return}
   msg('Finding the video...');notice('Finding the video...');
   try{
@@ -317,8 +318,8 @@ async function openLink(u){
 function ytId(u){const m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
 function loadYouTube(id){
   if(hosted&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){notice('YouTube can\u2019t play inside the Claude viewer');
-    msg('The Claude viewer blocks players from other websites, YouTube included. YouTube does work in the bike app, and on your computer if you serve this page locally (see the note below).',[['Open the video on YouTube','https://www.youtube.com/watch?v='+id]]);return}
-  if(location.protocol==='file:')msg('YouTube only plays on a page with a real web address, so it will likely fail here (error 153). Open the hosted Pedal Trails app instead.');
+    msg('The Claude viewer blocks players from other websites, YouTube included. YouTube works in the hosted app and in the bike app.',[['Open the hosted Wonders of Bike app',HOME],['Open the video on YouTube','https://www.youtube.com/watch?v='+id]]);return}
+  if(location.protocol==='file:')msg('YouTube only plays on a page with a real web address, so it will likely fail here (error 153). Open the hosted app instead.',[['Open the hosted Wonders of Bike app',HOME]]);
   vid.pause();vid.hidden=true;$('scene').style.display='none';$('ytBox').hidden=false;
   S.loaded=false;S.course=null;S.title='YouTube video';S.notice='Loading YouTube...';
   const make=()=>{if(yp){try{yp.destroy()}catch(e){}}
@@ -330,7 +331,7 @@ function loadYouTube(id){
     yp=new YT.Player('yt',{
       events:{onReady:()=>{P=Y;S.title=(yp.getVideoData&&yp.getVideoData().title)||'YouTube video';$('course').textContent=S.title;S.notice='';S.loaded=true;yp.mute();S.needGesture=true;startRide('free')},
         onError:e=>{S.loaded=false;const c=e.data;S.notice='YouTube won\u2019t play this here (error '+c+')';
-          msg(c===101||c===150?'The owner of this video doesn\u2019t allow it to play outside YouTube.':c===153?(location.protocol==='file:'?'YouTube only plays on a page with a real web address. Open the hosted Pedal Trails app instead of this file.':'YouTube refused to play here (error 153). Your browser is hiding which site the player is on. DuckDuckGo and some privacy settings do this. Try Chrome, Edge or Safari, or allow this site in your browser\u2019s privacy settings.'):'YouTube error '+c+'.')}}})};
+          msg(c===101||c===150?'The owner of this video doesn\u2019t allow it to play outside YouTube.':c===153?(location.protocol==='file:'?'YouTube only plays on a page with a real web address. Open the hosted app instead of this file: '+HOME:'YouTube refused to play here (error 153). Your browser is hiding which site the player is on. DuckDuckGo and some privacy settings do this. Try Chrome, Edge or Safari, or allow this site in your browser\u2019s privacy settings.'):'YouTube error '+c+'.')}}})};
   if(window.YT&&YT.Player)make();else{window.onYouTubeIframeAPIReady=make;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{S.notice='Couldn\u2019t load YouTube';msg('Couldn\u2019t reach YouTube.')};document.head.appendChild(sc)}
 }
 function pickArchive(files){let orig=null,bps=0,der=null,rank=99;

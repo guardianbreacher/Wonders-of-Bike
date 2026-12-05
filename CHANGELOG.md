@@ -5,6 +5,16 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.6.0] - 2026-12-05
+### Changed
+- Renamed the app to **Wonders of Bike** (launcher name, screens, web app, APK file `WondersOfBike.apk`).
+  The Android package stays `com.pedaltrails`, so it installs over earlier versions and keeps your settings.
+- The shared video folder is now `/sdcard/WondersOfBike/`; the old `/sdcard/PedalTrails/` is still read.
+- The web app's YouTube and link messages point to the hosted address,
+  https://guardianbreacher.github.io/wonders-of-bike/.
+### Fixed
+- The APK now reports its real version (earlier builds said 0.1.0 / code 1 because the manifest overrode the build script).
+
 ## [0.5.0] - 2026-12-05
 ### Added
 - Heart rate: Bluetooth heart-rate straps and watches (APK and web), or heart rate passed through by FTMS bikes.

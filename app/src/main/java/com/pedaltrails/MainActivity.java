@@ -174,7 +174,7 @@ public class MainActivity extends Activity {
 
         LinearLayout header = Ui.row(this);
         LinearLayout titles = Ui.column(this);
-        titles.addView(Ui.text(this, "Pedal Trails", 40, Ui.TEXT, true));
+        titles.addView(Ui.text(this, "Wonders of Bike", 40, Ui.TEXT, true));
         titles.addView(Ui.text(this, "Ride through real places. The trail moves as fast as you pedal.", 18, Ui.MUTED, false));
         header.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
         header.addView(Ui.button(this, "Refresh", 0xFF3A4A42, new View.OnClickListener() {
@@ -303,7 +303,7 @@ public class MainActivity extends Activity {
         TextView t = Ui.text(this,
                 "Copy your trail videos (MP4 works best) to this folder from a computer:\n\n"
                         + "    adb push my_trail.mp4 " + path + "/\n\n"
-                        + "or put them in /sdcard/PedalTrails/. Then tap Refresh.", 16, Ui.MUTED, false);
+                        + "or put them in /sdcard/WondersOfBike/. Then tap Refresh.", 16, Ui.MUTED, false);
         t.setTextIsSelectable(true);
         card.addView(t);
         return card;

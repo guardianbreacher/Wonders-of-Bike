@@ -18,7 +18,7 @@ import java.util.Locale;
  * Where videos and courses live.
  *  1. The app's own folder: /sdcard/Android/data/com.pedaltrails/files/
  *     (always works, no permission needed; copy files here with adb push)
- *  2. /sdcard/PedalTrails/ (needs the storage permission)
+ *  2. /sdcard/WondersOfBike/ (needs the storage permission; the older /sdcard/PedalTrails/ still works)
  */
 public class Library {
     static final String[] VIDEO_EXT = {".mp4", ".m4v", ".mkv", ".webm", ".3gp", ".mov"};
@@ -35,6 +35,11 @@ public class Library {
     }
 
     public File sharedFolder() {
+        return new File(Environment.getExternalStorageDirectory(), "WondersOfBike");
+    }
+
+    /** Folder name used before the app was renamed (v0.5 and earlier). */
+    public File legacyFolder() {
         return new File(Environment.getExternalStorageDirectory(), "PedalTrails");
     }
 
@@ -44,6 +49,8 @@ public class Library {
         if (a != null) out.add(a);
         File s = sharedFolder();
         if (s.isDirectory() && s.canRead()) out.add(s);
+        File l = legacyFolder();
+        if (l.isDirectory() && l.canRead()) out.add(l);
         return out;
     }
 

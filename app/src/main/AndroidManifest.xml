@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.pedaltrails"
-    android:versionCode="1"
-    android:versionName="0.1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Package, version and SDK levels are set in app/build.gradle (and build.sh):
          minSdk 23 (Android 6) for MediaPlayer speed control; targetSdk 28 keeps
@@ -18,7 +15,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- Optional: read videos from /sdcard/PedalTrails as well as the app folder. -->
+    <!-- Optional: read videos from /sdcard/WondersOfBike (or the older /sdcard/PedalTrails) as well as the app folder. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
@@ -46,7 +43,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- "Open with Pedal Trails" for video files and video links -->
+            <!-- "Open with Wonders of Bike" for video files and video links -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -64,7 +61,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="archive.org" android:pathPrefix="/details/" />
             </intent-filter>
-            <!-- "Share" a link or a video to Pedal Trails -->
+            <!-- "Share" a link or a video to Wonders of Bike -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

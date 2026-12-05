@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Pedal Trails without Gradle, using the Debian/Ubuntu Android SDK packages:
+# Builds Wonders of Bike without Gradle, using the Debian/Ubuntu Android SDK packages:
 #   sudo apt install android-sdk android-sdk-platform-23 dalvik-exchange openjdk-17-jdk
 # (Or open the project in Android Studio and use Gradle instead.)
 set -euo pipefail
@@ -15,7 +15,7 @@ aapt2 compile --dir "$APP/res" -o "$OUT/res/compiled.zip"
 sed 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.pedaltrails">#' \
   "$APP/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
 aapt2 link -I "$ANDROID_JAR" --manifest "$OUT/AndroidManifest.xml" \
-  --min-sdk-version 23 --target-sdk-version 28 --version-code 5 --version-name 0.5.0 \
+  --min-sdk-version 23 --target-sdk-version 28 --version-code 6 --version-name 0.6.0 \
   -A "$APP/assets" --java "$OUT/gen" -o "$OUT/unsigned.apk" "$OUT/res/compiled.zip"
 
 echo "== java"
@@ -32,9 +32,9 @@ zipalign -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 KS=${KEYSTORE:-pedaltrails-debug.keystore}
 if [ ! -f "$KS" ]; then
   keytool -genkeypair -keystore "$KS" -storepass android -keypass android -alias pedaltrails \
-    -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Pedal Trails Debug" >/dev/null 2>&1
+    -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Wonders of Bike Debug" >/dev/null 2>&1
 fi
 apksigner sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
-  --ks-key-alias pedaltrails --out PedalTrails.apk "$OUT/aligned.apk"
-cp web/index.html pedal-trails-preview.html
-apksigner verify PedalTrails.apk && echo "Built $(pwd)/PedalTrails.apk"
+  --ks-key-alias pedaltrails --out WondersOfBike.apk "$OUT/aligned.apk"
+cp web/index.html wonders-of-bike-preview.html
+apksigner verify WondersOfBike.apk && echo "Built $(pwd)/WondersOfBike.apk"
