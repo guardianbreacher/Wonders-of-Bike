@@ -74,7 +74,9 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
     // views
     private TextView courseText, segText, cueText, statusText, nextText, centerText, bannerText;
     private ProgressBar segProgress;
-    private Tile cadTile, resTile, powTile, speedTile, timeTile, distTile;
+    private Tile cadTile, resTile, powTile, hrTile, speedTile, timeTile, distTile;
+    private HeartRateMonitor hrMonitor;
+    private double hrSum, hrSamples;
     private LinearLayout manualPanel;
     private TextView manualValue;
     private FrameLayout summary;
@@ -102,6 +104,10 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         super.onResume();
         hideSystemUi();
         startSource(Sources.create(this, prefs));
+        if (prefs.hrAddress().length() > 0) {
+            hrMonitor = new HeartRateMonitor(this, prefs.hrAddress());
+            hrMonitor.start();
+        }
         lastTickAt = SystemClock.elapsedRealtime();
         handler.post(tick);
     }
@@ -110,6 +116,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         super.onPause();
         handler.removeCallbacks(tick);
         if (source != null) source.stop();
+        if (hrMonitor != null) { hrMonitor.stop(); hrMonitor = null; }
         pausePlayer();
         speed.reset();
     }
@@ -206,12 +213,20 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             if (rate > 0) movingSec += dt;
             if (cad > 0) { cadSum += cad * dt; cadSamples += dt; }
             if (!Float.isNaN(m.power) && m.power > 0) { powSum += m.power * dt; powSamples += dt; }
+            float hrNow = heartRate(m);
+            if (!Float.isNaN(hrNow) && hrNow > 0) { hrSum += hrNow * dt; hrSamples += dt; }
             if (seg != null && seg.hasCadenceTarget() && rate > 0) {
                 targetSec += dt;
                 if (cad >= seg.cadMin && cad <= seg.cadMax) inTargetSec += dt;
             }
         }
         updateHud(m, seg);
+    }
+
+    /** Heart rate from a paired strap/watch, else from the bike if it reports one. */
+    private float heartRate(Metrics m) {
+        float h = hrMonitor != null ? hrMonitor.bpm() : Float.NaN;
+        return Float.isNaN(h) ? m.heartRate : h;
     }
 
     private double filmedMps() { return prefs.filmedMph() * 0.44704; }
@@ -266,6 +281,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         finished = false;
         started = false;
         rideSec = movingSec = distanceM = cadSum = cadSamples = powSum = powSamples = targetSec = inTargetSec = 0;
+        hrSum = hrSamples = 0;
         speed.reset();
         startSegment(0);
     }
@@ -562,6 +578,8 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
                 seg != null && seg.hasResistanceTarget() ? "target " + range(seg.resMin, seg.resMax) : "%",
                 Float.isNaN(m.resistance) ? 0 : judge(m.resistance, seg == null ? Float.NaN : seg.resMin, seg == null ? Float.NaN : seg.resMax));
         powTile.set(Ui.fmt0(m.power), "watts", 0);
+        float hr = heartRate(m);
+        hrTile.set(Ui.fmt0(hr), "bpm", 0);
         float mph = rate * prefs.filmedMph();
         speedTile.set(rate <= 0 ? "0×" : String.format(Locale.US, rate < 0.1f ? "%.2f×" : "%.1f×", rate),
                 prefs.metric() ? Ui.fmt1(mph * 1.609344f) + " km/h trail" : Ui.fmt1(mph) + " mph trail", 0);
@@ -591,6 +609,8 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             }
         }
         String mini = Math.round(cad) + " rpm  ·  " + (rate <= 0 ? "0" : String.format(Locale.US, rate < 0.1f ? "%.2f" : "%.1f", rate)) + "×";
+        if (!Float.isNaN(m.resistance)) mini += "  ·  R " + Math.round(m.resistance);
+        if (!Float.isNaN(hr)) mini += "  ·  HR " + Math.round(hr);
         if (zone != null) mini += "  ·  zone " + range(zone[0], zone[1]);
         if (stepping) mini += "  ·  frame by frame";
         if (seg != null && course.segments.size() > 1) mini += "  ·  " + seg.label;
@@ -752,6 +772,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         cadTile = addTile(tiles, "CADENCE");
         resTile = addTile(tiles, "RESISTANCE");
         powTile = addTile(tiles, "OUTPUT");
+        hrTile = addTile(tiles, "HEART RATE");
         speedTile = addTile(tiles, "SPEED");
         timeTile = addTile(tiles, "TIME");
         distTile = addTile(tiles, "DISTANCE");
@@ -887,6 +908,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             sb.append("Average output   ").append(Math.round(powSum / powSamples)).append(" W\n");
             sb.append("Energy   ").append(Math.round(powSum / 1000.0)).append(" kJ\n");
         }
+        if (hrSamples > 0) sb.append("Average heart rate   ").append(Math.round(hrSum / hrSamples)).append(" bpm\n");
         if (targetSec > 5) sb.append("Time on target cadence   ").append(Math.round(100 * inTargetSec / targetSec)).append("%\n");
         TextView stats = Ui.text(this, sb.toString().trim(), 24, Color.WHITE, false);
         stats.setGravity(Gravity.CENTER);

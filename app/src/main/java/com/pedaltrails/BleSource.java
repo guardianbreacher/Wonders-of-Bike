@@ -244,7 +244,11 @@ public class BleSource implements MetricSource {
         if ((flags & 0x0010) != 0) i += 3;          // total distance
         if ((flags & 0x0020) != 0) { resistance = s16(b, i); i += 2; }
         if ((flags & 0x0040) != 0) { power = s16(b, i); i += 2; }
-        return new Metrics(cadence, power, resistance);
+        if ((flags & 0x0080) != 0) i += 2;          // average power
+        if ((flags & 0x0100) != 0) i += 5;          // expended energy
+        float hr = Float.NaN;
+        if ((flags & 0x0200) != 0 && i < b.length) hr = u8(b, i); // heart rate, if the bike has a strap paired
+        return new Metrics(cadence, power, resistance, hr, SystemClock.elapsedRealtime());
     }
 
     /** Cycling Speed and Cadence Measurement. */

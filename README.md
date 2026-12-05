@@ -8,13 +8,39 @@ Exercise courses add segments with cadence and resistance targets on top.
 It's inspired by the "ride through real places" exercise-bike idea. It uses no
 names, art, music or other material from any theme park.
 
-- `PedalTrails.apk`: ready to install (version 0.4.0, debug-signed)
+- `PedalTrails.apk`: ready to install (version 0.5.0, debug-signed)
 - `web/index.html` (also `pedal-trails-preview.html`): a browser version for trying rides on a computer
 - `app/src/main/java/com/pedaltrails/`: source code (plain Java, no extra libraries)
 - `build.sh`: builds the APK on Linux without Android Studio
 - `build.gradle`, `settings.gradle`, `app/build.gradle`: open the folder in Android Studio instead
 
 ---
+
+## Where it runs
+
+There are two versions with the same ride logic:
+- **The Android app (APK)**, for the Peloton and other Android devices. It's the only one that can read
+  the Peloton's own sensors.
+- **The web app** (`web/`), for everything else. Open it in a browser and install it like an app:
+  in Chrome or Edge, use the **Install as an app** button or the install icon in the address bar.
+  On an iPhone, use Safari's **Share → Add to Home Screen**. Once installed it works offline. YouTube needs the
+  web app to be served from a real **https** web address, such as GitHub Pages. Opened as a plain file, YouTube
+  shows "Error 153".
+
+| Device | Use | Bluetooth sensors (cadence, heart rate) |
+|---|---|---|
+| Peloton Bike / Bike+ | APK | Peloton's own sensors, plus Bluetooth |
+| Android phone or tablet | APK, or the web app in Chrome | Yes |
+| Windows, Mac, Chromebook | Web app in Chrome or Edge | Yes |
+| Raspberry Pi / Linux | Web app in Chromium | Only after turning on `chrome://flags/#enable-experimental-web-platform-features` |
+| iPhone / iPad | Web app in Safari | No. Safari has no Web Bluetooth, so pedal with the on-screen controls. The third-party Bluefy browser adds Web Bluetooth (untested). |
+
+Web Bluetooth support is from the [Web Bluetooth implementation status](https://github.com/WebBluetoothCG/web-bluetooth/blob/main/implementation-status.md), checked December 2026.
+
+**Heart rate** comes from any standard Bluetooth chest strap, arm band or watch that broadcasts heart rate,
+or from a smart bike that passes it along. In the APK, pair it under *Settings → Heart rate monitor*. In the web
+app, use the **Heart rate monitor** button. **Resistance** comes from the Peloton or an FTMS smart bike. In the web
+app you can also type it in if your bike can't send it.
 
 ## 1. Put it on the Peloton (sideloading)
 

@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pedal Trails preview</title>
+<title>Pedal Trails</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#183a2a">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pedal Trails">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -33,7 +41,7 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .center{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:700 clamp(22px,3.4vw,40px)/1.1 "Barlow Condensed";color:#fff;text-shadow:0 2px 12px #000;padding:20px}
 .bottom{padding:24px 14px 12px;background:linear-gradient(#0000,#000c)}
 .bar{height:7px;border-radius:4px;background:#ffffff30;margin:0 4px 10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--blaze)}
-.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
 .tile{background:var(--sign);border:2px solid #f3efe455;border-radius:10px;color:#f3efe4;text-align:center;padding:4px 4px 6px;transition:background .3s}
 .tile b{display:block;font:700 clamp(22px,3.3vw,40px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
 .tile span{font-size:13px;opacity:.85;white-space:nowrap}
@@ -76,7 +84,7 @@ label{color:var(--muted);font-size:15px}
 .seg2 button small{color:var(--muted);font-size:13px;font-weight:400}
 .seg2 button[aria-pressed=true]{background:var(--forest);color:#fff;border-color:var(--forest)}
 .seg2 button[aria-pressed=true] small{color:#d4e3d8}
-@media(max-width:900px){.panels{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.panels{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.top{padding:8px 10px}.small{display:none}.tile span{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
 </style>
@@ -110,7 +118,9 @@ label{color:var(--muted);font-size:15px}
         <div class="bar"><i id="prog"></i></div>
         <div class="tiles">
           <div class="tile" id="tCad"><span>CADENCE</span><b id="vCad">0</b><span id="sCad">rpm</span></div>
+          <div class="tile" id="tRes"><span>RESISTANCE</span><b id="vRes">--</b><span id="sRes">%</span></div>
           <div class="tile"><span>OUTPUT</span><b id="vPow">--</b><span>watts</span></div>
+          <div class="tile"><span>HEART RATE</span><b id="vHr">--</b><span>bpm</span></div>
           <div class="tile"><span>SPEED</span><b id="vSpd">0×</b><span id="sSpd">trail pace</span></div>
           <div class="tile"><span>TIME</span><b id="vTime">0:00</b><span>ride time</span></div>
           <div class="tile"><span>DISTANCE</span><b id="vDist">0.00</b><span>miles</span></div>
@@ -129,6 +139,7 @@ label{color:var(--muted);font-size:15px}
       <div class="drop" id="drop">Drop a video file here, or <button id="pick">choose a file</button><input type="file" id="file" accept="video/*" hidden></div>
       <div class="row"><input type="text" id="url" placeholder="archive.org, YouTube, Plex or .mp4 link" aria-label="Video link"><button id="go">Open link</button></div>
       <p class="note">Inside the Claude viewer, only files from your computer can play. Links (archive.org, Plex, .mp4) work when you open pedal-trails-preview.html from the project files in Chrome or Edge. YouTube also needs the page served from a local address (python3 -m http.server).</p>
+      <div class="row"><button id="install" hidden>Install as an app</button></div>
       <div class="row"><button id="free" class="main">Free ride</button><button id="intv">Interval workout</button><button id="fs">Full screen</button></div>
       <div id="msg" role="status"></div>
     </section>
@@ -137,7 +148,9 @@ label{color:var(--muted);font-size:15px}
       <button class="pedal" id="tap">Tap to pedal (or Space)</button>
       <div class="row" style="justify-content:space-between"><span class="big" id="cadBig">0 rpm</span><span><button data-c="-10">−10</button> <button data-c="10">+10</button> <button data-c="0">Stop</button></span></div>
       <input type="range" id="slider" min="0" max="130" value="0" aria-label="Cadence">
-      <div class="row"><button data-c="60">Easy 60</button><button data-c="75">Cruise 75</button><button data-c="95">Fast 95</button><button id="ble" hidden>Bluetooth sensor</button></div>
+      <div class="row"><button data-c="60">Easy 60</button><button data-c="75">Cruise 75</button><button data-c="95">Fast 95</button><button id="ble" hidden>Bluetooth cadence sensor</button><button id="hrb" hidden>Heart rate monitor</button></div>
+      <div class="row"><label for="resIn">Resistance (if your bike can't send it)</label><input type="number" id="resIn" min="0" max="100" placeholder="--" aria-label="Resistance"></div>
+      <p class="note" id="btNote" hidden>This browser can't use Bluetooth sensors (Safari, Firefox and every iPhone browser except Bluefy). Use the slider or tap to pedal, or open the app in Chrome or Edge.</p>
       <p class="note">The slider holds a steady cadence. Tapping overrides it, and the trail stops about two seconds after you stop tapping.</p>
     </section>
     <section class="panel">
@@ -241,8 +254,8 @@ function target(cad,seg,c){
   if(cad<c.stop)return 0;return Math.min(c.max,cad/Math.max(10,c.ref))}
 
 function intervals(d){const w=d*.15,cool=d*.1,mid=d-w-cool,b=mid/6;
-  const L=[['Cruise',[70,80],'Settle into a steady rhythm.'],['Climb',[60,70],'Hill ahead: add resistance, slow your legs.'],['Cruise',[70,80],'Recover. Easy breathing.'],['Push',[85,95],'Pick it up: faster legs.'],['Cruise',[70,80],'Recover and enjoy the view.'],['Sprint',[95,110],'Sprint! Spin as fast as you can hold.']];
-  return [{label:'Warm up',start:0,end:w,cad:[60,75],cue:'Ease in and find your legs.'},...L.map((x,i)=>({label:x[0],start:w+i*b,end:w+(i+1)*b,cad:x[1],cue:x[2]})),{label:'Cool down',start:w+mid,end:d,cad:[60,70],cue:'Bring it home gently.'}]}
+  const L=[['Cruise',[70,80],'Settle into a steady rhythm.',[30,40]],['Climb',[60,70],'Hill ahead: add resistance, slow your legs.',[50,60]],['Cruise',[70,80],'Recover. Easy breathing.',[30,40]],['Push',[85,95],'Pick it up: faster legs.',[40,50]],['Cruise',[70,80],'Recover and enjoy the view.',[30,40]],['Sprint',[95,110],'Sprint! Spin as fast as you can hold.',[35,45]]];
+  return [{label:'Warm up',start:0,end:w,cad:[60,75],res:[20,30],cue:'Ease in and find your legs.'},...L.map((x,i)=>({label:x[0],start:w+i*b,end:w+(i+1)*b,cad:x[1],cue:x[2],res:x[3]})),{label:'Cool down',start:w+mid,end:d,cad:[60,70],res:[15,25],cue:'Bring it home gently.'}]}
 function startRide(kind){
   if(!S.loaded){msg('Load a video first.');return}
   const d=P.dur();
@@ -305,14 +318,19 @@ function ytId(u){const m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/
 function loadYouTube(id){
   if(hosted&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){notice('YouTube can\u2019t play inside the Claude viewer');
     msg('The Claude viewer blocks players from other websites, YouTube included. YouTube does work in the bike app, and on your computer if you serve this page locally (see the note below).',[['Open the video on YouTube','https://www.youtube.com/watch?v='+id]]);return}
-  if(location.protocol==='file:')msg('If YouTube shows "Error 153", it\u2019s because this page was opened as a file and YouTube requires a website address. In a terminal, in the folder with this page, run:  python3 -m http.server 8000  and then open http://localhost:8000/pedal-trails-preview.html');
+  if(location.protocol==='file:')msg('YouTube only plays on a page with a real web address, so it will likely fail here (error 153). Open the hosted Pedal Trails app instead.');
   vid.pause();vid.hidden=true;$('scene').style.display='none';$('ytBox').hidden=false;
   S.loaded=false;S.course=null;S.title='YouTube video';S.notice='Loading YouTube...';
-  const make=()=>{if(yp){try{yp.destroy()}catch(e){}}$('ytBox').innerHTML='<div id="yt"></div>';
-    yp=new YT.Player('yt',{videoId:id,playerVars:{controls:0,disablekb:1,playsinline:1,rel:0,iv_load_policy:3,fs:0,modestbranding:1},
+  const make=()=>{if(yp){try{yp.destroy()}catch(e){}}
+    // Our own iframe with an explicit referrer policy: YouTube now refuses embeds that arrive without
+    // a Referer (error 153), and some privacy browsers strip it unless the page asks for it.
+    const f=document.createElement('iframe');f.id='yt';f.allow='autoplay; encrypted-media';f.referrerPolicy='strict-origin-when-cross-origin';
+    f.src='https://www.youtube.com/embed/'+id+'?enablejsapi=1&controls=0&disablekb=1&playsinline=1&rel=0&iv_load_policy=3&fs=0&modestbranding=1&origin='+encodeURIComponent(location.origin);
+    $('ytBox').innerHTML='';$('ytBox').appendChild(f);
+    yp=new YT.Player('yt',{
       events:{onReady:()=>{P=Y;S.title=(yp.getVideoData&&yp.getVideoData().title)||'YouTube video';$('course').textContent=S.title;S.notice='';S.loaded=true;yp.mute();S.needGesture=true;startRide('free')},
         onError:e=>{S.loaded=false;const c=e.data;S.notice='YouTube won\u2019t play this here (error '+c+')';
-          msg(c===101||c===150?'The owner of this video doesn\u2019t allow it to play outside YouTube.':c===153?'YouTube needs a website address: open this page through a local web server (python3 -m http.server) instead of as a file.':'YouTube error '+c+'.')}}})};
+          msg(c===101||c===150?'The owner of this video doesn\u2019t allow it to play outside YouTube.':c===153?(location.protocol==='file:'?'YouTube only plays on a page with a real web address. Open the hosted Pedal Trails app instead of this file.':'YouTube refused to play here (error 153). Your browser is hiding which site the player is on. DuckDuckGo and some privacy settings do this. Try Chrome, Edge or Safari, or allow this site in your browser\u2019s privacy settings.'):'YouTube error '+c+'.')}}})};
   if(window.YT&&YT.Player)make();else{window.onYouTubeIframeAPIReady=make;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{S.notice='Couldn\u2019t load YouTube';msg('Couldn\u2019t reach YouTube.')};document.head.appendChild(sc)}
 }
 function pickArchive(files){let orig=null,bps=0,der=null,rank=99;
@@ -326,10 +344,27 @@ $('url').addEventListener('keydown',e=>{if(e.key==='Enter')openLink(e.target.val
 $('url').addEventListener('paste',()=>setTimeout(()=>openLink($('url').value),0));
 $('free').addEventListener('click',()=>startRide('free'));
 syncUi();
+// Installable app (PWA): works offline and opens full screen once installed. Skipped inside the Claude viewer.
+let deferredInstall=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('install').hidden=false});
+$('install').addEventListener('click',async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;$('install').hidden=true});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{})}
 $('intv').addEventListener('click',()=>startRide('intv'));
 $('fs').addEventListener('click',()=>{(stage.requestFullscreen?stage.requestFullscreen():Promise.reject()).catch(()=>msg('Full screen isn\u2019t allowed here.'))});
 
-if(navigator.bluetooth){$('ble').hidden=false;$('ble').addEventListener('click',connectBle)}
+if(navigator.bluetooth){$('ble').hidden=false;$('hrb').hidden=false;$('ble').addEventListener('click',connectBle);$('hrb').addEventListener('click',connectHr)}
+else $('btNote').hidden=false;
+async function connectHr(){
+  try{const dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
+    const ch=await(await(await dev.gatt.connect()).getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
+    ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;S.hr=(v.getUint8(0)&1)?v.getUint16(1,true):v.getUint8(1);S.hrAt=performance.now()});
+    await ch.startNotifications();$('hrb').textContent='Heart rate: '+(dev.name||'connected');
+    dev.addEventListener('gattserverdisconnected',()=>{$('hrb').textContent='Heart rate monitor (reconnect)'});
+  }catch(e){msg('Heart rate: '+e.message)}
+}
+function heartRate(){const n=performance.now();if(S.hr&&n-S.hrAt<5000)return S.hr;if(S.bikeHr&&n-S.bikeHrAt<5000)return S.bikeHr;return NaN}
+function resistance(){if(S.res!=null&&performance.now()-S.resAt<5000)return S.res;const r=parseFloat($('resIn').value);return isNaN(r)?NaN:r}
 async function connectBle(){
   try{const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]},{services:[0x1816]},{services:[0x1818]}]});
     const g=await dev.gatt.connect();let ch=null,kind='';
@@ -338,7 +373,7 @@ async function connectBle(){
     let lr=-1,lt=-1,lc=0,lca=0;
     const crank=(r,t)=>{const n=performance.now();if(lr>=0){const dr=(r-lr)&65535,dt=(t-lt)&65535;if(dr&&dt){lc=dr*60*1024/dt;lca=n}}else lca=n;lr=r;lt=t;return n-lca>8000?0:lc};
     ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;let c=null;
-      if(kind==='ftms'){const f=v.getUint16(0,true);let i=2;if(!(f&1))i+=2;if(f&2)i+=2;if(f&4){c=v.getUint16(i,true)/2;i+=2}if(f&8)i+=2;if(f&16)i+=3;if(f&32)i+=2;if(f&64)S.power=v.getInt16(i,true)}
+      if(kind==='ftms'){const f=v.getUint16(0,true);let i=2;if(!(f&1))i+=2;if(f&2)i+=2;if(f&4){c=v.getUint16(i,true)/2;i+=2}if(f&8)i+=2;if(f&16)i+=3;if(f&32){S.res=v.getInt16(i,true);S.resAt=performance.now();i+=2}if(f&64){S.power=v.getInt16(i,true);i+=2}if(f&128)i+=2;if(f&256)i+=5;if((f&512)&&i<v.byteLength){S.bikeHr=v.getUint8(i);S.bikeHrAt=performance.now()}}
       else if(kind==='csc'){const f=v.getUint8(0);let i=1;if(f&1)i+=6;if(f&2)c=crank(v.getUint16(i,true),v.getUint16(i+2,true))}
       else{const f=v.getUint16(0,true);S.power=v.getInt16(2,true);let i=4;if(f&1)i+=1;if(f&4)i+=2;if(f&16)i+=6;if(f&32)c=crank(v.getUint16(i,true),v.getUint16(i+2,true))}
       if(c!==null){S.bleCad=c;S.bleAt=performance.now()}});
@@ -371,12 +406,16 @@ setInterval(()=>{
     if(seg&&seg.end&&t>=seg.end-0.05&&S.seg<S.course.segs.length-1){S.seg++;showSeg()}
   }
   // HUD
+  const hr=heartRate(),res=resistance(),rz=seg&&seg.res?seg.res:null;
   const z=S.course&&(c.mode!=='follow'||(seg&&seg.cad))?zone(seg,c):null;
   $('vCad').textContent=Math.round(cad);$('sCad').textContent=z?'target '+z[0]+'–'+z[1]:'rpm';
   $('tCad').className='tile '+judge(cad,z);
   $('cadBig').textContent=Math.round(cad)+' rpm';
-  $('mini').textContent=Math.round(cad)+' rpm \u00b7 '+(S.rate?(S.rate<.1?S.rate.toFixed(2):S.rate.toFixed(1)):'0')+'\u00d7'+(z?' \u00b7 zone '+z[0]+'\u2013'+z[1]:'')+(S.stepping?' \u00b7 frame by frame':'')+(S.course&&S.course.segs.length>1&&seg?' \u00b7 '+seg.label:'')+(S.needGesture?' \u00b7 click for sound':'');
+  $('mini').textContent=Math.round(cad)+' rpm \u00b7 '+(S.rate?(S.rate<.1?S.rate.toFixed(2):S.rate.toFixed(1)):'0')+'\u00d7'+(z?' \u00b7 zone '+z[0]+'\u2013'+z[1]:'')+(isNaN(res)?'':' \u00b7 R '+Math.round(res))+(isNaN(hr)?'':' \u00b7 HR '+Math.round(hr))+(S.stepping?' \u00b7 frame by frame':'')+(S.course&&S.course.segs.length>1&&seg?' \u00b7 '+seg.label:'')+(S.needGesture?' \u00b7 click for sound':'');
   $('vPow').textContent=isNaN(S.power)?'--':Math.round(S.power);
+  $('vHr').textContent=isNaN(hr)?'--':Math.round(hr);
+  $('vRes').textContent=isNaN(res)?'--':Math.round(res);$('sRes').textContent=rz?'target '+rz[0]+'\u2013'+rz[1]:'%';
+  $('tRes').className='tile '+(isNaN(res)?'':judge(res,rz));
   $('vSpd').textContent=S.rate?(S.rate<.1?S.rate.toFixed(2):S.rate.toFixed(1))+'×':'0×';$('sSpd').textContent=(S.rate*c.mph).toFixed(1)+' mph trail';
   $('vTime').textContent=clock(S.ride);$('vDist').textContent=S.dist.toFixed(2);
   $('vTgt').textContent=S.tgt>5?Math.round(100*S.inT/S.tgt)+'%':'--';

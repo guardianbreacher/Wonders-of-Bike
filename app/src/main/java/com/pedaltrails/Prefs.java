@@ -69,6 +69,9 @@ public final class Prefs {
     /** Saved online videos, as a JSON array of {"title","url"}. */
     public String links() { return s("links", "[]"); }
 
+    public String hrAddress() { return s("hrAddress", ""); }
+    public String hrName() { return s("hrName", ""); }
+
     public String bleAddress() { return s("bleAddress", ""); }
     public String bleName() { return s("bleName", ""); }
 }

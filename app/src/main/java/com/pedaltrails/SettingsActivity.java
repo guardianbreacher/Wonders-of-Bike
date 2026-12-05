@@ -28,8 +28,9 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
     private LinearLayout content;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
-    private LinearLayout bleList;
-    private TextView bleStatus;
+    private LinearLayout bleList, hrList;
+    private TextView bleStatus, hrStatus;
+    private boolean scanningHr;
     private ScanCallback scan;
     private final Set<String> seen = new HashSet<String>();
 
@@ -116,7 +117,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
         content.addView(bleStatus);
         LinearLayout bleRow = Ui.row(this);
         bleRow.addView(Ui.button(this, "Find sensors", 0xFF3A4A42, new View.OnClickListener() {
-            @Override public void onClick(View v) { startScan(); }
+            @Override public void onClick(View v) { startScan(false); }
         }), Ui.wrap(this, 4));
         bleRow.addView(Ui.button(this, "Forget saved sensor", 0xFF3A4A42, new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -128,6 +129,25 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
         content.addView(bleRow);
         bleList = Ui.column(this);
         content.addView(bleList);
+
+        section("Heart rate monitor (optional)");
+        hrStatus = Ui.text(this, prefs.hrAddress().length() > 0
+                ? "Saved: " + prefs.hrName() + " (" + prefs.hrAddress() + ")" : "None saved. Any Bluetooth chest strap, arm band or watch that broadcasts heart rate works.", 16, Ui.MUTED, false);
+        content.addView(hrStatus);
+        LinearLayout hrRow = Ui.row(this);
+        hrRow.addView(Ui.button(this, "Find heart rate monitors", 0xFF3A4A42, new View.OnClickListener() {
+            @Override public void onClick(View v) { startScan(true); }
+        }), Ui.wrap(this, 4));
+        hrRow.addView(Ui.button(this, "Forget", 0xFF3A4A42, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                prefs.put("hrAddress", "");
+                prefs.put("hrName", "");
+                hrStatus.setText("None saved");
+            }
+        }), Ui.wrap(this, 4));
+        content.addView(hrRow);
+        hrList = Ui.column(this);
+        content.addView(hrList);
 
         section("Test");
         content.addView(Ui.button(this, "Show live sensor readings", 0xFF3A4A42, new View.OnClickListener() {
@@ -144,7 +164,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                         + "Peloton sensor service: " + (pelotonServiceInstalled() ? "installed" : "not found") + "\n"
                         + "Looks like Bike+: " + (PelotonBikeSource.looksLikeBikePlus() ? "yes" : "no") + "\n"
                         + "Video folder: " + (dir == null ? "unavailable" : dir.getAbsolutePath()) + "\n"
-                        + "Pedal Trails 0.4.0", 15, Ui.MUTED, false);
+                        + "Pedal Trails 0.5.0", 15, Ui.MUTED, false);
         diag.setTextIsSelectable(true);
         content.addView(diag);
     }
@@ -235,39 +255,55 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
 
     // ---------------- Bluetooth scan ----------------
 
-    private void startScan() {
+    private void startScan(final boolean hr) {
+        scanningHr = hr;
         if (Build.VERSION.SDK_INT >= 23
                 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, REQ_LOCATION);
             return;
         }
         stopScan();
-        bleList.removeAllViews();
+        final TextView st = hr ? hrStatus : bleStatus;
+        (hr ? hrList : bleList).removeAllViews();
         seen.clear();
-        bleStatus.setText("Scanning for 15 seconds... spin the pedals to wake sensors up.");
-        scan = BleSource.scan(this, new BleSource.ScanListener() {
+        st.setText(hr ? "Scanning for 15 seconds... put the strap on (they sleep until they feel a heartbeat)."
+                : "Scanning for 15 seconds... spin the pedals to wake sensors up.");
+        BleSource.ScanListener l = new BleSource.ScanListener() {
             @Override public void onFound(final BluetoothDevice d, final String label) {
-                handler.post(new Runnable() { @Override public void run() { addFound(d, label); } });
+                handler.post(new Runnable() { @Override public void run() { addFound(d, label, hr); } });
             }
-        });
+        };
+        scan = hr ? HeartRateMonitor.scan(this, l) : BleSource.scan(this, l);
         if (scan == null) {
-            bleStatus.setText("Can't scan: Bluetooth is off or unavailable.");
+            st.setText("Can't scan: Bluetooth is off or unavailable.");
             return;
         }
         handler.postDelayed(new Runnable() { @Override public void run() {
             stopScan();
-            if (seen.isEmpty()) bleStatus.setText("No sensors found. Is Location turned on? Some Android versions need it for Bluetooth scans.");
-            else bleStatus.setText("Tap a sensor to use it.");
+            if (seen.isEmpty()) st.setText("Nothing found. Is Location turned on? Some Android versions need it for Bluetooth scans.");
+            else st.setText("Tap one to use it.");
         }}, 15000);
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
-        if (code == REQ_LOCATION && r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) startScan();
+        if (code == REQ_LOCATION && r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) startScan(scanningHr);
         else if (code == REQ_LOCATION) bleStatus.setText("Bluetooth scanning needs the location permission.");
     }
 
-    private void addFound(final BluetoothDevice d, final String label) {
+    private void addFound(final BluetoothDevice d, final String label, boolean hr) {
         if (!seen.add(d.getAddress())) return;
+        if (hr) {
+            hrList.addView(Ui.button(this, label, 0xFF2A3630, new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    stopScan();
+                    prefs.put("hrAddress", d.getAddress());
+                    prefs.put("hrName", d.getName() != null ? d.getName() : label);
+                    hrList.removeAllViews();
+                    hrStatus.setText("Saved: " + prefs.hrName() + ". Heart rate shows during rides.");
+                }
+            }), Ui.wrap(this, 3));
+            return;
+        }
         bleList.addView(Ui.button(this, label, 0xFF2A3630, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 stopScan();

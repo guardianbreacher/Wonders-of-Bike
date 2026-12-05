@@ -5,6 +5,18 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.5.0] - 2026-12-05
+### Added
+- Heart rate: Bluetooth heart-rate straps and watches (APK and web), or heart rate passed through by FTMS bikes.
+  Shown on the display and in the ride summary.
+- Resistance on the web display (from FTMS bikes, or typed in), with resistance targets in interval workouts.
+- Resistance and heart rate in the Minimal display line.
+- The web app is installable (PWA): manifest, icons and an offline cache; an "Install as an app" button.
+- Platform guide for Windows, Mac, Raspberry Pi/Linux, Android and iPhone.
+### Changed
+- YouTube in the web app: our own embed iframe with an explicit referrer policy, and plain-language
+  messages for error 153 (no web address, or the browser hides the referrer).
+
 ## [0.4.0] - 2026-12-05
 ### Added
 - YouTube links play through YouTube's official embedded player (bike app; preview only when served from localhost).
