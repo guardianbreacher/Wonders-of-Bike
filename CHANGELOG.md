@@ -5,6 +5,16 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.7.1] - 2026-12-05
+### Added
+- Web app: the Skeleton Dance sample link is filled in, with a one-tap "Ride the sample" button.
+- Web app: a link after `#` in the address opens straight away (e.g. `.../wonders-of-bike/#https://archive.org/details/...`).
+### Fixed
+- Web app: links were refused on any real web address (the check only allowed local files), which would have
+  broken the GitHub Pages site. Now only Claude's previews are treated as blocked, and any other page that
+  blocks outside videos is detected and explained instead of failing silently.
+- Web app: the help text still named the old pedal-trails-preview.html file.
+
 ## [0.7.0] - 2026-12-05
 ### Added
 - Echelon bikes (their own Bluetooth format): cadence and resistance, in the app and the browser.

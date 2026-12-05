@@ -137,8 +137,9 @@ label{color:var(--muted);font-size:15px}
     <section class="panel">
       <h2>1. Trail video</h2>
       <div class="drop" id="drop">Drop a video file here, or <button id="pick">choose a file</button><input type="file" id="file" accept="video/*" hidden></div>
-      <div class="row"><input type="text" id="url" placeholder="archive.org, YouTube, Plex or .mp4 link" aria-label="Video link"><button id="go">Open link</button></div>
-      <p class="note">Inside the Claude viewer, only files from your computer can play. Links (archive.org, Plex, .mp4) work when you open pedal-trails-preview.html from the project files in Chrome or Edge. YouTube also needs the page served from a local address (python3 -m http.server).</p>
+      <div class="row"><input type="text" id="url" value="https://archive.org/details/the-skeleton-dance_1929" placeholder="archive.org, YouTube, Plex or .mp4 link" aria-label="Video link"><button id="go">Open link</button></div>
+      <div class="row"><button id="sample">&#9654; Ride the sample: The Skeleton Dance (1929)</button></div>
+      <p class="note" id="viewerNote">Inside Claude's file preview, only video files from your device can play: it blocks videos from other websites. Links (archive.org, YouTube, Plex, .mp4) work in the hosted app at <a href="https://guardianbreacher.github.io/wonders-of-bike/" target="_blank" rel="noopener">guardianbreacher.github.io/wonders-of-bike</a>, or when you open wonders-of-bike-preview.html in Chrome or Edge on a computer.</p>
       <div class="row"><button id="install" hidden>Install as an app</button></div>
       <div class="row"><button id="free" class="main">Free ride</button><button id="intv">Interval workout</button><button id="fs">Full screen</button></div>
       <div id="msg" role="status"></div>
@@ -229,8 +230,16 @@ const Y={time:()=>yp&&yp.getCurrentTime?yp.getCurrentTime()||0:0,dur:()=>yp&&yp.
   play:()=>{if(S.sound&&!S.needGesture)yp.unMute();else yp.mute();yp.setVolume(Math.round(vol()*100));yp.playVideo()},pause:()=>yp.pauseVideo(),
   seek:t=>yp.seekTo(t,true),seeking:()=>false,vol:v=>yp&&yp.setVolume&&yp.setVolume(Math.round(v*100)),mute:m=>{if(yp&&yp.mute){m?yp.mute():yp.unMute()}},canStep:false,minRate:.25};
 let P=H;
-const msg=(t,links)=>{const m=$('msg');m.textContent=t;for(const [label,href] of (links||[])){m.appendChild(document.createElement('br'));const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener';a.textContent=label;m.appendChild(a)}};
-const hosted=location.protocol!=='file:';
+let blockedShown=false;
+const msg=(t,links,force)=>{if(blockedShown&&!force)return;const m=$('msg');m.textContent=t;for(const [label,href] of (links||[])){m.appendChild(document.createElement('br'));const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener';a.textContent=label;m.appendChild(a)}};
+// Claude's viewers (web, desktop, iOS and Android file preview) block media and players from other sites.
+// Real web addresses (GitHub Pages, localhost, your own server) and local files can play links.
+const SAMPLE='https://archive.org/details/the-skeleton-dance_1929';
+const inViewer=!/^(https?|file):$/.test(location.protocol)||location.origin==='null'||/(^|\.)(claude\.ai|claudeusercontent\.com|anthropic\.com|claude\.site)$/.test(location.hostname);
+function viewerBlocked(){if(blockedShown)return;blockedShown=true;notice('Links can\u2019t play in this preview');
+  msg('This preview blocks videos from other websites, so links can\u2019t play here. Open the hosted app instead, where they work. Or download the video and choose it as a file above.',[['Open the hosted Wonders of Bike app',HOME+'#'+encodeURIComponent($('url').value.trim()||SAMPLE)]],true)}
+// Any other sandbox that blocks media or lookups says so through a CSP violation.
+document.addEventListener('securitypolicyviolation',e=>{if(/^(media|connect|frame|script)-src/.test(e.effectiveDirective||e.violatedDirective||''))viewerBlocked()});
 const notice=t=>{S.notice=t};
 const clock=s=>{s=Math.max(0,Math.floor(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
 
@@ -269,7 +278,7 @@ function showSeg(){const s=segment();if(!s)return;
   if(S.course.segs.length>1)banner(s.label+(s.cad?' · '+s.cad[0]+'–'+s.cad[1]+' rpm':'')+(s.cue?'\n'+s.cue:''))}
 let bt;function banner(t){const b=$('banner');b.textContent=t;b.style.whiteSpace='pre-line';b.style.display='block';clearTimeout(bt);bt=setTimeout(()=>b.style.display='none',5500)}
 
-function loadSrc(src,title){
+function loadSrc(src,title){if(/^blob:/.test(src))blockedShown=false;
   S.notice='';S.fallback=null;S.loaded=false;S.course=null;S.title=title;vid.hidden=false;$('scene').style.display='none';
   if(yp){try{yp.destroy()}catch(e){}yp=null;$('ytBox').innerHTML='<div id="yt"></div>'}$('ytBox').hidden=true;P=H;
   $('course').textContent=title;$('seg').textContent='Loading...';
@@ -294,10 +303,8 @@ async function openLink(u){
   if(yid){loadYouTube(yid);return}
   const a=u.match(/archive\.org\/details\/([^/?#]+)(?:\/([^?#]+))?/i);
   const files=a?[['Open this item\u2019s file list on archive.org','https://archive.org/download/'+a[1]+'/']]:[['Open the link in a new tab',u]];
-  if(hosted){
-    notice('Links can\u2019t play inside the Claude viewer');
-    msg('The Claude viewer only plays video files from your computer. It blocks videos from other websites. To ride this one, either download the video file'+(a?' (the .mp4 in the file list, the smaller "ia.mp4" streams best)':'')+' and drop it above, or open the hosted app, where links work.',(files||[]).concat([['Open the hosted Wonders of Bike app',HOME]]));
-    return}
+  blockedShown=false;
+  if(inViewer){viewerBlocked();return}
   msg('Finding the video...');notice('Finding the video...');
   try{
     if(a){const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),12000);
@@ -317,7 +324,7 @@ async function openLink(u){
 }
 function ytId(u){const m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
 function loadYouTube(id){
-  if(hosted&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){notice('YouTube can\u2019t play inside the Claude viewer');
+  if(inViewer){notice('YouTube can\u2019t play inside the Claude viewer');
     msg('The Claude viewer blocks players from other websites, YouTube included. YouTube works in the hosted app and in the bike app.',[['Open the hosted Wonders of Bike app',HOME],['Open the video on YouTube','https://www.youtube.com/watch?v='+id]]);return}
   if(location.protocol==='file:')msg('YouTube only plays on a page with a real web address, so it will likely fail here (error 153). Open the hosted app instead.',[['Open the hosted Wonders of Bike app',HOME]]);
   vid.pause();vid.hidden=true;$('scene').style.display='none';$('ytBox').hidden=false;
@@ -341,6 +348,10 @@ function pickArchive(files){let orig=null,bps=0,der=null,rank=99;
     const r=fmt==='h.264 ia'?0:fmt==='h.264'?1:fmt.includes('512kb')?2:fmt.includes('mpeg4')?3:n.endsWith('.mp4')?4:5;if(r<rank){rank=r;der=f.name}}
   return orig&&(!der||(bps&&bps<=12e6))?orig:(der||orig)}
 $('go').addEventListener('click',()=>openLink($('url').value));
+$('sample').addEventListener('click',()=>{$('url').value=SAMPLE;openLink(SAMPLE)});
+// A link after # opens straight away (the viewer's "Open the hosted app" button passes it along).
+if(location.hash.length>1){try{const h=decodeURIComponent(location.hash.slice(1));if(/^https?:\/\//.test(h)){$('url').value=h;openLink(h)}}catch(e){}}
+if(!inViewer)$('viewerNote').hidden=true;
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter')openLink(e.target.value)});
 $('url').addEventListener('paste',()=>setTimeout(()=>openLink($('url').value),0));
 $('free').addEventListener('click',()=>startRide('free'));
