@@ -1,5 +1,5 @@
 // Wonders of Exercise offline cache. The app shell is cached; videos and YouTube are never cached.
-const CACHE = 'wonders-of-exercise-v0.15.0';
+const CACHE = 'wonders-of-exercise-v0.15.1';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
