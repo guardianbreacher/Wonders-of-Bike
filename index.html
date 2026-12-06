@@ -97,6 +97,10 @@ label{color:var(--muted);font-size:15px}
 .stage[data-hud=full] .tile span{display:block;font-size:10px;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}
 .stage[data-hud=full] .tile b{font-size:clamp(15px,2.1vw,26px)}
 @media(max-width:700px){.stage[data-hud=full] .tile span:last-child{display:none}.stage[data-hud=full] .tile span{font-size:8.5px}.stage[data-hud=full] .tile b{font-size:15px}.stage[data-hud=full] .tiles{gap:2px}}
+.hudvol{display:none;pointer-events:auto;align-items:center;justify-content:flex-end;gap:6px;margin-top:6px;color:#fff;font-size:16px}
+.hudvol input[type=range]{width:110px;min-height:28px;accent-color:#f3c33a}
+.stage[data-hud=full] .hudvol{display:flex}
+.stage .center,.stage .banner,.stage .mini{pointer-events:none}.stage .hud{z-index:3}
 .resrow{display:flex;align-items:center;gap:10px}.resrow input[type=range]{flex:1 1 auto;width:auto;min-width:0}.resrow output{min-width:3.2em;text-align:right;font:700 22px "Barlow Condensed"}
 </style>
 </head>
@@ -123,7 +127,7 @@ label{color:var(--muted);font-size:15px}
     <div class="hud">
       <div class="top">
         <div><div class="small" id="course">No video loaded</div><div class="seg" id="seg">Pick a trail below</div><div class="cue" id="cue"></div><div class="small" id="next"></div></div>
-        <div style="text-align:right"><div class="small" id="src">Pedaling: on-screen</div></div>
+        <div style="text-align:right"><div class="small" id="src">Pedaling: on-screen</div><label class="hudvol" title="Video volume"><span aria-hidden="true">&#128266;</span><input type="range" id="hudVol" min="0" max="100" aria-label="Video volume"></label></div>
       </div>
       <div class="bottom">
         <div class="bar"><i id="prog"></i></div>
@@ -210,7 +214,10 @@ function save(){try{const o={hud:S.hud,sound:S.sound,step:$('step').checked};for
 for(const k of['zmin','zmax','ref','max'])$(k).addEventListener('input',()=>{save();syncUi()});
 $('step').addEventListener('change',save);
 const vol=()=>num('vol',100)/100;
-$('vol').addEventListener('input',()=>{P.vol(vol());save()});
+$('vol').addEventListener('input',()=>{P.vol(vol());$('hudVol').value=$('vol').value;save()});
+$('hudVol').value=$('vol').value;
+$('hudVol').addEventListener('input',e=>{$('vol').value=e.target.value;P.vol(vol());save()});
+$('hudVol').closest('label').addEventListener('click',e=>e.stopPropagation());
 function syncUi(){const m=$('mode').value;
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode==='follow'?m==='follow':m!=='follow')));
   $('zf').checked=m==='zonefollow';$('followOpts').hidden=m==='zone';$('zoneOpts').hidden=m==='follow';
@@ -267,7 +274,7 @@ $('tap').addEventListener('pointerdown',e=>{e.preventDefault();tap()});
 addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)tap()}
   else if(e.key==='h'||e.key==='H')cycleHud();else if(e.key==='m'||e.key==='M')setSound(!S.sound);
-  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();$('vol').value=Math.max(0,Math.min(100,num('vol',100)+(e.key==='ArrowUp'?10:-10)));P.vol(vol());save()}});
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();$('vol').value=Math.max(0,Math.min(100,num('vol',100)+(e.key==='ArrowUp'?10:-10)));$('hudVol').value=$('vol').value;P.vol(vol());save()}});
 
 function segment(){return S.course?S.course.segs[S.seg]:null}
 function zone(seg,c){return seg&&seg.cad?seg.cad:[c.zmin,c.zmax]}
