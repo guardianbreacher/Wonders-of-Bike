@@ -9,7 +9,7 @@ It's inspired by the "ride through real places" exercise-bike idea. It uses no
 names, art, music or other material from any theme park.
 
 - Web app: https://guardianbreacher.github.io/Wonders-of-Cardio/ (install it from the browser as an app)
-- `WondersOfCardio.apk`: ready to install (version 0.17.1, debug-signed)
+- `WondersOfCardio.apk`: ready to install (version 0.17.2, debug-signed)
 - `web/index.html` (also `wonders-of-cardio-preview.html`): a browser version for trying rides on a computer
 - `app/src/main/java/com/pedaltrails/`: source code (plain Java, no extra libraries)
 - `build.sh`: builds the APK on Linux without Android Studio

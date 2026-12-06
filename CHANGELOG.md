@@ -5,6 +5,11 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.17.2] - 2026-12-06
+### Changed
+- New logo from Phil (orange figure in a heart and circle) everywhere: Peloton app icon, web favicon, header,
+  Start ride card, panel headings, footer and home-screen icons.
+
 ## [0.17.1] - 2026-12-06
 ### Changed
 - Retro display: no pause button on the video any more.
