@@ -882,8 +882,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             @Override public void onStartTrackingTouch(SeekBar b) {}
             @Override public void onStopTrackingTouch(SeekBar b) {}
         });
-        volRow.addView(volBar, new LinearLayout.LayoutParams(dp(160), -2));
-        right.addView(volRow);
+        volRow.addView(volBar, new LinearLayout.LayoutParams(dp(130), -2));
         right.addView(Ui.button(this, "End ride", 0xAA8B2E2E, new View.OnClickListener() {
             @Override public void onClick(View v) { endRide(false); }
         }), Ui.wrap(this, 6));
@@ -944,6 +943,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         pauseBtn.setTextSize(16);
         pauseBtn.setPadding(dp(14), dp(4), dp(14), dp(4));
         sr.addView(pauseBtn, Ui.wrap(this, 4));
+        sr.addView(volRow, Ui.wrap(this, 4)); // volume sits just right of pause (Full display)
         sr.addView(seekLabel, new LinearLayout.LayoutParams(dp(130), -2));
         seekBar = new SeekBar(this);
         seekBar.setMax(1000);
@@ -1011,7 +1011,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         nlp.bottomMargin = dp(14);
         root.addView(nudgeText, nlp);
-        // ---- Retro display: a small pause button in the corner
+        // ---- corner pause button (unused since 0.17.1: Retro has none)
         pauseBtn2 = Ui.button(this, "❚❚", 0x77000000, togglePause);
         pauseBtn2.setTextSize(15);
         pauseBtn2.setPadding(dp(14), dp(2), dp(14), dp(2));
@@ -1065,7 +1065,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
                 new int[]{0x99000000, 0x00000000}) : null);
         miniText.setVisibility("min".equals(hud) ? View.VISIBLE : View.GONE);
         if (retroText != null) retroText.setVisibility("retro".equals(hud) ? View.VISIBLE : View.GONE);
-        if (pauseBtn2 != null) pauseBtn2.setVisibility("min".equals(hud) || "retro".equals(hud) ? View.VISIBLE : View.GONE);
+        if (pauseBtn2 != null) pauseBtn2.setVisibility(View.GONE) /* no pause button in Retro (0.17.1) */;
         if (!off && nudgeText != null) nudgeText.setVisibility(View.GONE);
         // On-screen pedaling buttons stay unless the display is fully hidden.
         bottomBar.setVisibility(off ? View.GONE : View.VISIBLE);

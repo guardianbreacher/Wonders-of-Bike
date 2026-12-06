@@ -9,7 +9,7 @@ It's inspired by the "ride through real places" exercise-bike idea. It uses no
 names, art, music or other material from any theme park.
 
 - Web app: https://guardianbreacher.github.io/Wonders-of-Cardio/ (install it from the browser as an app)
-- `WondersOfCardio.apk`: ready to install (version 0.17.0, debug-signed)
+- `WondersOfCardio.apk`: ready to install (version 0.17.1, debug-signed)
 - `web/index.html` (also `wonders-of-cardio-preview.html`): a browser version for trying rides on a computer
 - `app/src/main/java/com/pedaltrails/`: source code (plain Java, no extra libraries)
 - `build.sh`: builds the APK on Linux without Android Studio
@@ -204,7 +204,7 @@ cadence target is used as the zone instead, so the video only moves while you hi
   length. With **Video mode** (zone ride), a class works like a spin class: the video plays only while you pedal in range.
   The **Coach** tile in the metrics row shows the target (▲ faster, ▼ ease off, ✓ hold) and counts down to the next
   section; it turns green on target and red off it. In the Hidden display you only get a small, short note when you
-  drift off target. The **pause** button (next to the scrub bar, or the corner in Retro) stops the video while you
+  drift off target. The **pause** button (next to the scrub bar in the Full display, with the volume button just to its right) stops the video while you
   keep pedaling.
   The **video position** slider (in the panel and the Full display) skips intros or rewinds, and
   *Show in the Full display* lets you hide any metric, ride time included.

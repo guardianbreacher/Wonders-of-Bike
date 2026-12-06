@@ -5,6 +5,11 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.17.1] - 2026-12-06
+### Changed
+- Retro display: no pause button on the video any more.
+- Full display: the volume button now sits just to the right of the pause button (web and Android).
+
 ## [0.17.0] - 2026-12-06
 ### Changed
 - The RetroWDW display is now called **Retro** (web and Android). It is still the default.
