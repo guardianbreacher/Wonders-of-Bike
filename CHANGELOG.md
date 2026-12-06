@@ -5,6 +5,12 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.14.3] - 2026-12-06
+### Fixed
+- Web: phones could keep showing an older copy of the page. The app now checks for a new version on every visit and
+  reloads once when one arrives. The version number shows in the header so you can tell which one you have.
+- Web: if a video doesn't start within 15 seconds of pressing Start ride, the button comes back.
+
 ## [0.14.2] - 2026-12-06
 ### Added
 - Web: a big **Start ride** button on the video. It loads the sample (or your link), sets the sliders for exactly
