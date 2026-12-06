@@ -90,6 +90,22 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                 "With an \"Only in my zone\" setting, the video plays only between these cadences. Course segments with a cadence target use their own target instead.");
         stepper("Zone: highest cadence", "zoneMax", prefs.zoneMax(), 5, 40, 200, "%.0f rpm", null);
 
+        section("Workouts");
+        choice("Interval intensity", "level", prefs.level(),
+                new String[]{"easy", "medium", "hard"}, new String[]{"Easy", "Medium", "Hard"});
+        stepper("Class length", "classMinutes", prefs.classMinutes(), 5, 0, 120, "%.0f min",
+                "0 = the whole video. Longer videos are split into classes of this length (Class 1, Class 2...), and you pick one when the ride starts.");
+        content.addView(Ui.text(this, "Pick Zone ride above to make interval classes work like a spin class: the video plays only while you hold each section's cadence, with on-screen cues.", 14, Ui.MUTED, false));
+
+        section("Full display shows");
+        toggle("Cadence", "show_cad", prefs.showMetric("cad"));
+        toggle("Resistance", "show_res", prefs.showMetric("res"));
+        toggle("Output", "show_pow", prefs.showMetric("pow"));
+        toggle("Heart rate", "show_hr", prefs.showMetric("hr"));
+        toggle("Speed", "show_spd", prefs.showMetric("spd"));
+        toggle("Ride time", "show_time", prefs.showMetric("time"));
+        toggle("Distance", "show_dist", prefs.showMetric("dist"));
+
         section("How the trail feels");
         stepper("Speed link: normal speed at", "refCadence", prefs.refCadence(), 5, 30, 130, "%.0f rpm",
                 "Pedal at this cadence and the video plays at the speed you filmed it.");
@@ -165,7 +181,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                         + "Peloton sensor service: " + (pelotonServiceInstalled() ? "installed" : "not found") + "\n"
                         + "Looks like Bike+: " + (PelotonBikeSource.looksLikeBikePlus() ? "yes" : "no") + "\n"
                         + "Video folder: " + (dir == null ? "unavailable" : dir.getAbsolutePath()) + "\n"
-                        + "Wonders of Bike 0.10.0", 15, Ui.MUTED, false);
+                        + "Wonders of Bike 0.11.0", 15, Ui.MUTED, false);
         diag.setTextIsSelectable(true);
         content.addView(diag);
     }

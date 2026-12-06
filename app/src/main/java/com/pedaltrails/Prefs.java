@@ -74,5 +74,8 @@ public final class Prefs {
 
     public String bleAddress() { return s("bleAddress", ""); }
     public String bleName() { return s("bleName", ""); }
+    public String level() { return s("level", "medium"); }
+    public float classMinutes() { return f("classMinutes", 0f); }
+    public boolean showMetric(String key) { return b("show_" + key, true); }
     public String bleKind() { return s("bleKind", BleSource.KIND_STANDARD); }
 }

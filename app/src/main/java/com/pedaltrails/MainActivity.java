@@ -223,7 +223,7 @@ public class MainActivity extends Activity {
             card.addView(Ui.button(this, "Free ride", Ui.ACCENT, new View.OnClickListener() {
                 @Override public void onClick(View v) { ride(Course.freeRide(f.getAbsolutePath(), pretty(f.getName()))); }
             }), Ui.wrap(this, 4));
-            card.addView(Ui.button(this, "Interval workout", 0xFF5E4A1B, new View.OnClickListener() {
+            card.addView(Ui.button(this, "Interval class", 0xFF5E4A1B, new View.OnClickListener() {
                 @Override public void onClick(View v) { ride(Course.intervalRide(f.getAbsolutePath(), pretty(f.getName()))); }
             }), Ui.wrap(this, 4));
             content.addView(card, Ui.fillWidth(this, 6));
@@ -251,7 +251,7 @@ public class MainActivity extends Activity {
             card.addView(Ui.button(this, "Free ride", Ui.ACCENT, new View.OnClickListener() {
                 @Override public void onClick(View v) { ride(Course.freeRide(url, title)); }
             }), Ui.wrap(this, 4));
-            card.addView(Ui.button(this, "Interval workout", 0xFF5E4A1B, new View.OnClickListener() {
+            card.addView(Ui.button(this, "Interval class", 0xFF5E4A1B, new View.OnClickListener() {
                 @Override public void onClick(View v) { ride(Course.intervalRide(url, title)); }
             }), Ui.wrap(this, 4));
             card.addView(Ui.button(this, "Remove", 0xFF3A4A42, new View.OnClickListener() {
@@ -330,6 +330,8 @@ public class MainActivity extends Activity {
     }
 
     private void ride(Course c) {
+        c.level = prefs.level();
+        c.classMinutes = Math.round(prefs.classMinutes());
         Intent i = new Intent(this, RideActivity.class);
         i.putExtra(RideActivity.EXTRA_COURSE, c);
         startActivity(i);

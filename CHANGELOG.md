@@ -5,6 +5,13 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.11.0] - 2026-12-06
+### Added (Android / Peloton app)
+- The 0.10 web features: Easy / Medium / Hard interval classes fitted to the video, class length with a
+  "Pick a class" screen and a "Next: Class N" button at the end, the spin-class coach in zone rides,
+  a video position bar in the Full display, and Settings → Full display shows (hide ride time or any metric).
+- "Interval workout" is now "Interval class".
+
 ## [0.10.0] - 2026-12-06
 ### Added (web app)
 - Interval classes with Easy / Medium / Hard intensity, fitted to the length of the video.
@@ -14,8 +21,6 @@ Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gra
 - A video position slider, in the panel and in the Full display, to skip intros or rewind.
 - Show or hide each metric in the Full display (ride time included); the strip resizes to fit.
 - The sample link is now a scenic YouTube ride.
-### Not yet
-- The Android (Peloton) app doesn't have classes, the coach or the scrub slider yet.
 
 ## [0.9.0] - 2026-12-06
 ### Added

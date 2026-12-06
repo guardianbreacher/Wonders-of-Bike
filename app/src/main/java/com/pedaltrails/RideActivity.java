@@ -83,6 +83,12 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
     private FrameLayout summary;
     private View topBar, tilesRow, bottomBar;
     private TextView miniText;
+    private TextView coachText;
+    private SeekBar seekBar;
+    private TextView seekLabel;
+    private View seekRow;
+    private long seekTouchedAt;
+    private boolean fitted, classChosen;
     /** On-screen display: "full", "min" (one small line) or "off" (nothing). */
     private String hud;
 
@@ -271,6 +277,67 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         }
     }
 
+    /** Fits the built-in free ride / interval class to the video once its length is known. */
+    private void fitCourse() {
+        if (!course.autoIntervals || fitted || durationMs <= 0) return;
+        fitted = true;
+        course.buildIntervals(durationMs / 1000.0);
+        if (course.classCount > 1 && !classChosen) { pausePlayer(); showClassPicker(); return; }
+        startSegment(0);
+    }
+
+    private void startClass(int i) {
+        classChosen = true;
+        course.classIndex = i;
+        course.buildIntervals(durationMs / 1000.0);
+        restart();
+    }
+
+    private void showClassPicker() {
+        summary.removeAllViews();
+        LinearLayout col = Ui.column(this);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.addView(Ui.text(this, "Pick a class", 36, Color.WHITE, true));
+        col.addView(Ui.text(this, course.baseName + "  ·  " + course.classMinutes + "-minute classes", 18, Ui.MUTED, false));
+        double[][] rs = Course.classRanges(durationMs / 1000.0, course.classMinutes);
+        LinearLayout row = null;
+        for (int i = 0; i < rs.length; i++) {
+            if (i % 4 == 0) { row = Ui.row(this); col.addView(row); }
+            final int idx = i;
+            row.addView(Ui.button(this, "Class " + (i + 1) + "\n" + Ui.clock((long) rs[i][0]) + "–" + Ui.clock((long) rs[i][1]),
+                    i == course.classIndex ? Ui.ACCENT : 0xFF3A4A42, new View.OnClickListener() {
+                @Override public void onClick(View v) { startClass(idx); }
+            }), Ui.wrap(this, 6));
+        }
+        col.addView(Ui.button(this, "Back", 0xFF3A4A42, new View.OnClickListener() {
+            @Override public void onClick(View v) { finish(); }
+        }), Ui.wrap(this, 14));
+        summary.addView(col, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        summary.setVisibility(View.VISIBLE);
+    }
+
+    /** Skip ahead or rewind (the seek bar). */
+    private void seekToMs(int ms) {
+        if (!prepared || !hasPlayer() || durationMs <= 0) return;
+        ms = Math.max(0, Math.min(durationMs - 200, ms));
+        seekTouchedAt = SystemClock.elapsedRealtime();
+        if (yt != null) yt.seekTo(ms / 1000.0); else mp.seekTo(ms);
+        lastPosMs = -1;
+        stepping = false;
+        crawlMs = ms;
+        double t = ms / 1000.0;
+        int idx = 0;
+        for (int i = 0; i < course.segments.size(); i++) {
+            Course.Segment g = course.segments.get(i);
+            if (t >= g.startSec) idx = i;
+        }
+        if (idx != segIndex) {
+            segIndex = idx;
+            Course.Segment g = segment();
+            if (g != null && course.segments.size() > 1) showBanner(g.label + (g.hasCadenceTarget() ? "  ·  " + range(g.cadMin, g.cadMax) + " rpm" : ""), 3000);
+        }
+    }
+
     private void endRide(boolean completed) {
         finished = true;
         pausePlayer();
@@ -350,13 +417,10 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
                 prepared = true;
                 durationMs = p.getDuration();
                 applyVolume();
-                if (course.autoIntervals && durationMs > 0) {
-                    course.buildIntervals(durationMs / 1000.0);
-                    showBanner(segment().label + "\n" + segment().cue, 6000);
-                }
                 if (pendingSeekMs > 0) p.seekTo(pendingSeekMs);
                 pendingSeekMs = -1;
                 layoutVideo(p.getVideoWidth(), p.getVideoHeight());
+                fitCourse();
             }
         });
         mp.setOnSeekCompleteListener(new MediaPlayer.OnSeekCompleteListener() {
@@ -404,13 +468,11 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
                 durationMs = dur;
                 yt.setVolume(prefs.videoAudio() ? prefs.volume() : 0);
                 yt.pause();
-                if (course.autoIntervals && durationMs > 0) {
-                    course.buildIntervals(durationMs / 1000.0);
-                    showBanner(segment().label + "\n" + segment().cue, 6000);
+                if (title != null && title.length() > 0 && course.baseName != null && course.baseName.startsWith("YouTube video")) {
+                    course.baseName = title + course.baseName.substring("YouTube video".length());
+                    course.name = course.baseName;
                 }
-                if (title != null && title.length() > 0 && course.name.startsWith("YouTube video")) {
-                    course.name = title + course.name.substring("YouTube video".length());
-                }
+                fitCourse();
             }
             @Override public void onEnded() {
                 if (yt == null || finished) return;
@@ -609,6 +671,40 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
                 nextText.setText(left + " to the finish");
             }
         }
+        // seek bar follows the video unless the rider just moved it
+        if (prepared && durationMs > 0 && seekBar != null) {
+            int pos = lastPosMs < 0 ? safePosition() : lastPosMs;
+            if (SystemClock.elapsedRealtime() - seekTouchedAt > 800) seekBar.setProgress((int) (1000L * pos / durationMs));
+            seekLabel.setText(Ui.clock(pos / 1000) + " / " + Ui.clock(durationMs / 1000));
+        }
+        // coach
+        boolean coachOn = prepared && !finished && !"off".equals(hud) && zone != null;
+        if (coachOn) {
+            String big, small; int bg;
+            boolean gatedNow = SpeedController.gated(prefs);
+            Course.Segment nx = segIndex + 1 < course.segments.size() ? course.segments.get(segIndex + 1) : null;
+            double r = Math.max(gatedNow ? 1 : rate, 0.1);
+            double left = seg != null && seg.endSec >= 0 ? (seg.endSec - (lastPosMs < 0 ? 0 : lastPosMs) / 1000.0) / r : -1;
+            if (cad < zone[0]) { bg = 0xE6D08A10; big = "▲ Faster: pedal " + range(zone[0], zone[1]) + " rpm";
+                small = "You're at " + Math.round(cad) + " rpm" + (gatedNow ? "  ·  the video waits for you" : ""); }
+            else if (cad > zone[1]) { bg = 0xE62F7FC4; big = "▼ Ease off: " + range(zone[0], zone[1]) + " rpm";
+                small = "You're at " + Math.round(cad) + " rpm" + (gatedNow ? "  ·  too fast pauses the video" : ""); }
+            else { bg = 0xD92F9E5B; big = "✓ Hold " + range(zone[0], zone[1]) + " rpm";
+                small = seg != null && course.segments.size() > 1 ? seg.label
+                        + (seg.hasResistanceTarget() ? "  ·  resistance " + range(seg.resMin, seg.resMax) : "") : "Perfect pace"; }
+            if (nx != null && left > 0 && left <= 10) {
+                small = "Get ready: " + nx.label + (nx.hasCadenceTarget() ? " " + range(nx.cadMin, nx.cadMax) + " rpm" : "") + " in " + (int) Math.ceil(left);
+            } else if (nx != null && bg == 0xD92F9E5B && left > 0) {
+                small += "  ·  next: " + nx.label + " in " + Ui.clock((long) left);
+            }
+            coachText.setText(big + "\n" + small);
+            coachText.setBackground(Ui.rounded(bg, dp(30)));
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) coachText.getLayoutParams();
+            boolean minHud = "min".equals(hud);
+            int g = Gravity.CENTER_HORIZONTAL | (minHud ? Gravity.BOTTOM : Gravity.TOP);
+            if (lp.gravity != g) { lp.gravity = g; lp.topMargin = minHud ? 0 : dp(110); lp.bottomMargin = minHud ? dp(56) : 0; coachText.setLayoutParams(lp); }
+        }
+        coachText.setVisibility(coachOn ? View.VISIBLE : View.GONE);
         String mini = Math.round(cad) + " rpm  ·  " + (rate <= 0 ? "0" : String.format(Locale.US, rate < 0.1f ? "%.2f" : "%.1f", rate)) + "×";
         if (!Float.isNaN(m.resistance)) mini += "  ·  R " + Math.round(m.resistance);
         if (!Float.isNaN(hr)) mini += "  ·  HR " + Math.round(hr);
@@ -627,6 +723,8 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         } else if (buffering) {
             centerText.setText("Buffering...");
             centerText.setVisibility(View.VISIBLE);
+        } else if (rate <= 0 && coachOn) {
+            centerText.setVisibility(View.GONE);
         } else if (rate <= 0) {
             if (SpeedController.gated(prefs)) {
                 float[] z = SpeedController.zone(seg, prefs);
@@ -779,6 +877,24 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         plp.setMargins(dp(6), dp(8), dp(6), dp(8));
         bottom.addView(segProgress, plp);
 
+        // video position: skip boring bits or rewind
+        LinearLayout sr = Ui.row(this);
+        sr.setGravity(Gravity.CENTER_VERTICAL);
+        seekLabel = Ui.text(this, "0:00", 14, 0xD0FFFFFF, false);
+        sr.addView(seekLabel, new LinearLayout.LayoutParams(dp(130), -2));
+        seekBar = new SeekBar(this);
+        seekBar.setMax(1000);
+        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar b, int v, boolean fromUser) {
+                if (fromUser && durationMs > 0) seekToMs((int) ((long) durationMs * v / 1000));
+            }
+            @Override public void onStartTrackingTouch(SeekBar b) { seekTouchedAt = SystemClock.elapsedRealtime(); }
+            @Override public void onStopTrackingTouch(SeekBar b) { seekTouchedAt = SystemClock.elapsedRealtime(); }
+        });
+        sr.addView(seekBar, new LinearLayout.LayoutParams(0, -2, 1));
+        seekRow = sr;
+        bottom.addView(sr, new LinearLayout.LayoutParams(-1, -2));
+
         LinearLayout tiles = Ui.row(this);
         cadTile = addTile(tiles, "CADENCE");
         resTile = addTile(tiles, "RESISTANCE");
@@ -787,6 +903,10 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         speedTile = addTile(tiles, "SPEED");
         timeTile = addTile(tiles, "TIME");
         distTile = addTile(tiles, "DISTANCE");
+        // riders choose which numbers to see (Settings → Full display shows)
+        String[] keys = {"cad", "res", "pow", "hr", "spd", "time", "dist"};
+        Tile[] all = {cadTile, resTile, powTile, hrTile, speedTile, timeTile, distTile};
+        for (int k = 0; k < keys.length; k++) if (!prefs.showMetric(keys[k])) all[k].view.setVisibility(View.GONE);
         bottom.addView(tiles, new LinearLayout.LayoutParams(-1, -2));
         tilesRow = tiles;
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
@@ -798,6 +918,15 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
         mlp.setMargins(dp(14), 0, 0, dp(12));
         root.addView(miniText, mlp);
+
+        // ---- coach: spin-class style cadence instructions
+        coachText = Ui.text(this, "", 26, Color.WHITE, true);
+        coachText.setGravity(Gravity.CENTER);
+        coachText.setPadding(dp(26), dp(10), dp(26), dp(10));
+        coachText.setVisibility(View.GONE);
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        clp.topMargin = dp(110);
+        root.addView(coachText, clp);
 
         // Tap the video to cycle Full -> Minimal -> Hidden. A clear layer on top
         // catches taps even when the YouTube player is showing.
@@ -840,6 +969,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         topBar.setVisibility(full ? View.VISIBLE : View.GONE);
         tilesRow.setVisibility(full ? View.VISIBLE : View.GONE);
         segProgress.setVisibility(full ? View.VISIBLE : View.GONE);
+        if (seekRow != null) seekRow.setVisibility(full ? View.VISIBLE : View.GONE);
         bottomBar.setBackground(full ? new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{0x99000000, 0x00000000}) : null);
         miniText.setVisibility("min".equals(hud) ? View.VISIBLE : View.GONE);
@@ -907,7 +1037,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         summary.removeAllViews();
         LinearLayout col = Ui.column(this);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.addView(Ui.text(this, completed ? "Trail complete!" : "Ride ended", 40, Color.WHITE, true));
+        col.addView(Ui.text(this, completed ? (course.classCount > 1 ? "Class " + (course.classIndex + 1) + " complete!" : "Trail complete!") : "Ride ended", 40, Color.WHITE, true));
         col.addView(Ui.text(this, course.name, 20, Ui.MUTED, false));
         String units = prefs.metric() ? "km" : "miles";
         StringBuilder sb = new StringBuilder();
@@ -932,6 +1062,17 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         buttons.addView(Ui.button(this, "Done", 0xFF3A4A42, new View.OnClickListener() {
             @Override public void onClick(View v) { finish(); }
         }), Ui.wrap(this, 10));
+        if (completed && course.autoIntervals && course.classIndex + 1 < course.classCount) {
+            final int next = course.classIndex + 1;
+            buttons.addView(Ui.button(this, "Next: Class " + (next + 1), Ui.ACCENT, new View.OnClickListener() {
+                @Override public void onClick(View v) { startClass(next); }
+            }), Ui.wrap(this, 10));
+        }
+        if (course.autoIntervals && course.classCount > 1) {
+            buttons.addView(Ui.button(this, "All classes", 0xFF3A4A42, new View.OnClickListener() {
+                @Override public void onClick(View v) { showClassPicker(); }
+            }), Ui.wrap(this, 10));
+        }
         if (!completed) {
             buttons.addView(Ui.button(this, "Keep riding", 0xFF3A4A42, new View.OnClickListener() {
                 @Override public void onClick(View v) {

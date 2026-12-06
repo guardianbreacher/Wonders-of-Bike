@@ -9,7 +9,7 @@ It's inspired by the "ride through real places" exercise-bike idea. It uses no
 names, art, music or other material from any theme park.
 
 - Web app: https://guardianbreacher.github.io/Wonders-of-Bike/ (install it from the browser as an app)
-- `WondersOfBike.apk`: ready to install (version 0.10.0, debug-signed)
+- `WondersOfBike.apk`: ready to install (version 0.11.0, debug-signed)
 - `web/index.html` (also `wonders-of-bike-preview.html`): a browser version for trying rides on a computer
 - `app/src/main/java/com/pedaltrails/`: source code (plain Java, no extra libraries)
 - `build.sh`: builds the APK on Linux without Android Studio
@@ -178,7 +178,7 @@ cadence target is used as the zone instead, so the video only moves while you hi
 - **Free ride**: ride the whole video at your own pace.
 - **Interval workout**: the app splits any video into warm up → cruise → climb → cruise →
   push → cruise → sprint → cool down, with cadence and resistance targets.
-- **Web app (0.10):** pick *Free ride* or *Interval class*, an intensity (**Easy / Medium / Hard**) and a
+- **Web app and Android app (0.11):** pick *Free ride* or *Interval class*, an intensity (**Easy / Medium / Hard**) and a
   **class length**. A long video is split into classes in video time: a 120-minute movie with 20-minute
   classes gives Class 1 (0:00–20:00), Class 2 (20:00–40:00) and so on. Each class's intervals are fitted to its
   length. With **Zone ride**, a class works like a spin class: a coach banner tells you to speed up, ease off or hold,
