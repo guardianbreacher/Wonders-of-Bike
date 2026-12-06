@@ -13,8 +13,8 @@ android {
         // see Peloton's sensor service without Android 11 <queries> rules.
         //noinspection ExpiredTargetSdkVersion
         targetSdk 28
-        versionCode 20
-        versionName '0.15.0'
+        versionCode 21
+        versionName '0.15.1'
     }
 
     compileOptions {
