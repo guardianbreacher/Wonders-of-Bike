@@ -5,6 +5,10 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.16.1] - 2026-12-06
+### Fixed
+- Web: the Start ride button's play symbol was drawn by iPhone as a grey emoji box. It is now a plain white triangle.
+
 ## [0.16.0] - 2026-12-06
 ### Changed
 - Renamed the app to **Wonders of Cardio** everywhere: app name, web app, APK `WondersOfCardio.apk`, preview
