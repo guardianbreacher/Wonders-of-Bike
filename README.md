@@ -9,7 +9,7 @@ It's inspired by the "ride through real places" exercise-bike idea. It uses no
 names, art, music or other material from any theme park.
 
 - Web app: https://guardianbreacher.github.io/Wonders-of-Bike/ (install it from the browser as an app)
-- `WondersOfBike.apk`: ready to install (version 0.12.0, debug-signed)
+- `WondersOfBike.apk`: ready to install (version 0.13.0, debug-signed)
 - `web/index.html` (also `wonders-of-bike-preview.html`): a browser version for trying rides on a computer
 - `app/src/main/java/com/pedaltrails/`: source code (plain Java, no extra libraries)
 - `build.sh`: builds the APK on Linux without Android Studio
@@ -100,6 +100,26 @@ The app picks automatically. You can choose under **Settings → Cadence source*
 | **Peloton bike** | Original Bike and Bike+ | Reads cadence, output and resistance from the bike's own sensors. Peloton doesn't document this. See the warning below. |
 | **Bluetooth bike or sensor** | Any tablet | Smart bikes and trainers (FTMS), Echelon and Keiser M3 bikes, power meters (CPS) and cadence sensors (CSC). A ~$25 crank-arm cadence pod works on any bike. **Settings → Find sensors**. See the bike list below. |
 | **On-screen buttons** | Anything | Stop / −10 / +10 / Easy / Cruise / Fast buttons. Good for testing at a desk, and the automatic fallback. |
+
+### Treadmills (web app, 0.13)
+
+Pick **Treadmill** under *2. Move*. The video plays at normal speed when you walk at the pace you filmed
+(3 mph by default) and speeds up or slows down with the belt. Interval classes and zone rides work too, with
+targets in mph.
+
+- **Reality Runner** (a sensor for manual treadmills, [realityrunner.com](https://www.realityrunner.com/)):
+  - *Gamepad mode* (recommended): leave the sensor in its gamepad (Xinput) mode and press **Gamepad mode**.
+    The stick's forward amount × "Full stick equals" (default 8 mph) gives the belt speed.
+  - *USB*: plug in a Reality Runner **V2**, close the Reality Runner desktop app, and press **Reality Runner (USB)**.
+    This uses Reality Runner's public Community API (USB serial, vendor 0x1717 / product 0x0202). On Linux your
+    user may need to be in the `dialout` group to open the port.
+  - Both report a stick value shaped by your Reality Runner speed curve, not true belt speed, so set
+    "Full stick equals" to match how fast full stick feels.
+- **Bluetooth treadmills** that use the standard FTMS format: press **Bluetooth treadmill** (speed and incline).
+- No sensor: drag the **Belt speed** slider under the video.
+
+Runs in Chrome or Edge on Windows and Linux (Web Serial needs Chrome/Edge 89+; Safari can't do USB or Bluetooth).
+None of the treadmill paths has been tested with real hardware yet.
 
 ### Which Bluetooth bikes work
 

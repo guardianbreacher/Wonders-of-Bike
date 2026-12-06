@@ -15,7 +15,7 @@ aapt2 compile --dir "$APP/res" -o "$OUT/res/compiled.zip"
 sed 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.pedaltrails">#' \
   "$APP/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
 aapt2 link -I "$ANDROID_JAR" --manifest "$OUT/AndroidManifest.xml" \
-  --min-sdk-version 23 --target-sdk-version 28 --version-code 14 --version-name 0.12.0 \
+  --min-sdk-version 23 --target-sdk-version 28 --version-code 15 --version-name 0.13.0 \
   -A "$APP/assets" --java "$OUT/gen" -o "$OUT/unsigned.apk" "$OUT/res/compiled.zip"
 
 echo "== java"

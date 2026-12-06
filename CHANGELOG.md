@@ -5,6 +5,13 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.13.0] - 2026-12-06
+### Added (web app)
+- Treadmill mode: video speed follows belt speed (walk at the filmed pace for 1×). Sources: Reality Runner
+  in gamepad mode (Gamepad API), Reality Runner V2 over USB (Web Serial, their public Community API),
+  Bluetooth FTMS treadmills (speed, incline), or an on-screen belt-speed slider.
+- Interval classes, zone rides and the coach work on treadmills, with targets in mph.
+
 ## [0.12.0] - 2026-12-06
 ### Changed
 - Video speed now follows **power (watts)** by default, so resistance counts, using road physics
