@@ -9,7 +9,7 @@ It's inspired by the "ride through real places" exercise-bike idea. It uses no
 names, art, music or other material from any theme park.
 
 - Web app: https://guardianbreacher.github.io/Wonders-of-Bike/ (install it from the browser as an app)
-- `WondersOfBike.apk`: ready to install (version 0.8.0, debug-signed)
+- `WondersOfBike.apk`: ready to install (version 0.9.0, debug-signed)
 - `web/index.html` (also `wonders-of-bike-preview.html`): a browser version for trying rides on a computer
 - `app/src/main/java/com/pedaltrails/`: source code (plain Java, no extra libraries)
 - `build.sh`: builds the APK on Linux without Android Studio
@@ -155,7 +155,7 @@ A `courses.json` segment's `"video"` can be any of these links too.
 **On-screen display:** *Minimal* (the default) shows one small line in the corner (cadence, speed, zone).
 *Full* shows the tiles. *Hidden* shows nothing over the video. Tap the video during a ride to switch.
 
-**Volume:** *Settings → Video volume*, the **Vol − / Vol +** buttons on the ride screen (Full display),
+**Volume:** *Settings → Video volume*, the small **volume slider** on the ride screen (Full display),
 or the tablet's own volume buttons.
 
 **Very slow pedaling** (on by default): when you pedal slower than the video can play smoothly

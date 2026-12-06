@@ -19,6 +19,7 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import java.util.Locale;
@@ -711,13 +712,23 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         right.setGravity(Gravity.END);
         statusText = Ui.text(this, "", 15, Ui.MUTED, false);
         right.addView(statusText);
+        // Small volume slider (video volume, on top of the tablet's own volume)
         LinearLayout volRow = Ui.row(this);
-        volRow.addView(Ui.button(this, "Vol −", 0x66000000, new View.OnClickListener() {
-            @Override public void onClick(View v) { changeVolume(-10); }
-        }), Ui.wrap(this, 3));
-        volRow.addView(Ui.button(this, "Vol +", 0x66000000, new View.OnClickListener() {
-            @Override public void onClick(View v) { changeVolume(10); }
-        }), Ui.wrap(this, 3));
+        volRow.setGravity(Gravity.CENTER_VERTICAL);
+        volRow.addView(Ui.text(this, "\uD83D\uDD0A", 18, Color.WHITE, false));
+        SeekBar volBar = new SeekBar(this);
+        volBar.setMax(100);
+        volBar.setProgress(Math.round(prefs.volume()));
+        volBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar b, int v, boolean fromUser) {
+                if (!fromUser) return;
+                prefs.put("volume", (float) v);
+                applyVolume();
+            }
+            @Override public void onStartTrackingTouch(SeekBar b) {}
+            @Override public void onStopTrackingTouch(SeekBar b) {}
+        });
+        volRow.addView(volBar, new LinearLayout.LayoutParams(dp(160), -2));
         right.addView(volRow);
         right.addView(Ui.button(this, "End ride", 0xAA8B2E2E, new View.OnClickListener() {
             @Override public void onClick(View v) { endRide(false); }

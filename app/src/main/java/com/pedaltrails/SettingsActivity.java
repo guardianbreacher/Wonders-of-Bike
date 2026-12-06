@@ -108,7 +108,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
         toggle("Distances in km", "metric", prefs.metric());
         toggle("Play the video's own sound", "videoAudio", prefs.videoAudio());
         stepper("Video volume", "volume", prefs.volume(), 10, 0, 100, "%.0f%%",
-                "Also: Vol − / Vol + on the ride screen (Full display), or the tablet's own volume buttons.");
+                "Also: the volume slider on the ride screen (Full display), or the tablet's own volume buttons.");
         toggle("Fill the screen (crop edges)", "fillScreen", prefs.fillScreen());
 
         section("Bluetooth bike or sensor");
@@ -165,7 +165,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                         + "Peloton sensor service: " + (pelotonServiceInstalled() ? "installed" : "not found") + "\n"
                         + "Looks like Bike+: " + (PelotonBikeSource.looksLikeBikePlus() ? "yes" : "no") + "\n"
                         + "Video folder: " + (dir == null ? "unavailable" : dir.getAbsolutePath()) + "\n"
-                        + "Wonders of Bike 0.8.0", 15, Ui.MUTED, false);
+                        + "Wonders of Bike 0.9.0", 15, Ui.MUTED, false);
         diag.setTextIsSelectable(true);
         content.addView(diag);
     }
