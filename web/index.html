@@ -148,7 +148,7 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
 .stage[data-hud=full] .bar i{background:#f39a2b}
 .rider input[type=number]{width:4.2em}.rider select{min-height:44px}
 .seg2.four{grid-template-columns:repeat(4,minmax(0,1fr))}.seg2.four button{align-items:center;font-size:15px;padding:8px 4px}
-/* RetroWDW: a 90s exercise-video banner along the bottom, in the logo's orange */
+/* Retro: a 90s exercise-video banner along the bottom, in the logo's orange */
 .retro{position:absolute;left:6%;right:6%;bottom:5%;z-index:3;display:none;align-items:baseline;justify-content:space-evenly;gap:1.2em;flex-wrap:nowrap;white-space:nowrap;
   padding:.18em .8em .12em;background:linear-gradient(#f39a2b,#e07b00 55%,#c86a00);border-top:2px solid #ffd9a8;border-bottom:2px solid #8a4700;
   box-shadow:0 3px 0 #0005;color:#fff;font:700 clamp(11px,2.7vw,38px)/1.2 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em;
@@ -771,7 +771,7 @@ setInterval(()=>{
   // scrub bars follow the video unless the rider is dragging one
   {const d=P.dur&&S.loaded?P.dur():0,t=S.loaded?P.time():0;if(performance.now()-scrubAt>600){const v=d?Math.round(1000*t/d):0;$('seek').value=v;$('scrub').value=v}
    $('seekT').textContent=clock(t)+' / '+clock(d);$('scrubT').textContent=clock(t);$('scrubD').textContent=clock(d)}
-  // coach: lives in the metrics row (green on target, red off). Minimal tints its pill; Hidden gets short nudges.
+  // coach: lives in the metrics row (green on target, red off). Hidden gets short nudges.
   let coachOn=false,cst='';
   if(S.loaded&&S.course&&!S.done&&(c.mode!=='follow'||(seg&&seg.cad))){const zz=zone(seg,c);coachOn=true;
     const segs=S.course.segs,nx=segs[S.seg+1],rate=Math.max(c.mode==='follow'?S.rate:1,.1),left=seg&&seg.end?(seg.end-P.time())/rate:0;

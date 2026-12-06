@@ -77,7 +77,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
     // views
     private TextView courseText, segText, cueText, statusText, nextText, centerText, bannerText;
     private ProgressBar segProgress;
-    private Tile coachTile, cadTile, resTile, powTile, hrTile, speedTile, timeTile, distTile;
+    private Tile calTile, coachTile, cadTile, resTile, powTile, hrTile, speedTile, timeTile, distTile;
     private HeartRateMonitor hrMonitor;
     private double hrSum, hrSamples;
     private LinearLayout manualPanel;
@@ -101,6 +101,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         super.onCreate(b);
         prefs = new Prefs(this);
         hud = prefs.hud();
+        if ("min".equals(hud)) hud = "retro"; // Minimal was removed in 0.17
         course = (Course) getIntent().getSerializableExtra(EXTRA_COURSE);
         if (course == null || course.segments.isEmpty()) { finish(); return; }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -668,6 +669,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
                 prefs.metric() ? Ui.fmt1(mph * 1.609344f) + " km/h trail" : Ui.fmt1(mph) + " mph trail", 0);
         timeTile.set(Ui.clock((long) rideSec), "ride time", 0);
         distTile.set(Ui.fmt1((float) distanceUnits(distanceM)), prefs.metric() ? "km" : "miles", 0);
+        calTile.set(String.valueOf(Math.round(kcal)), "burned", 0);
 
         courseText.setText(course.name + (course.segments.size() > 1
                 ? "  ·  " + (segIndex + 1) + " of " + course.segments.size() : ""));
@@ -698,7 +700,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             seekLabel.setText(Ui.clock(pos / 1000) + " / " + Ui.clock(durationMs / 1000));
         }
         // coach: a tile in the metrics row, green on target and red off it.
-        // Minimal tints its line; Hidden gets short nudges only when you drift off target.
+        // Hidden gets short nudges only when you drift off target.
         boolean coachOn = prepared && !finished && zone != null;
         int cst = 1;
         if (coachOn) {
@@ -967,16 +969,21 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         speedTile = addTile(tiles, "SPEED");
         timeTile = addTile(tiles, "TIME");
         distTile = addTile(tiles, "DISTANCE");
+        calTile = addTile(tiles, "CALORIES");
         // riders choose which numbers to see (Settings → Full display shows)
-        String[] keys = {"cad", "res", "pow", "hr", "spd", "time", "dist"};
-        Tile[] all = {cadTile, resTile, powTile, hrTile, speedTile, timeTile, distTile};
+        String[] keys = {"cad", "res", "pow", "hr", "spd", "time", "dist", "cal"};
+        Tile[] all = {cadTile, resTile, powTile, hrTile, speedTile, timeTile, distTile, calTile};
         for (int k = 0; k < keys.length; k++) if (!prefs.showMetric(keys[k])) all[k].view.setVisibility(View.GONE);
+        GradientDrawable tbg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFFF39A2B, 0xFFE07B00, 0xFFC86A00});
+        tbg.setStroke(dp(2), 0xFFFFD9A8);
+        tiles.setBackground(tbg);
+        tiles.setPadding(dp(4), dp(4), dp(4), dp(4));
         bottom.addView(tiles, new LinearLayout.LayoutParams(-1, -2));
         tilesRow = tiles;
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
 
         // ---- minimal display: one quiet line in the corner
-        // ---- RetroWDW: a 90s exercise-video banner along the bottom, in the logo's orange
+        // ---- Retro: a 90s exercise-video banner along the bottom, in the logo's orange
         retroText = Ui.text(this, "", 30, Color.WHITE, true);
         retroText.setAllCaps(true);
         retroText.setGravity(Gravity.CENTER);
@@ -1004,7 +1011,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         nlp.bottomMargin = dp(14);
         root.addView(nudgeText, nlp);
-        // ---- Minimal display: a small pause button in the corner
+        // ---- Retro display: a small pause button in the corner
         pauseBtn2 = Ui.button(this, "❚❚", 0x77000000, togglePause);
         pauseBtn2.setTextSize(15);
         pauseBtn2.setPadding(dp(14), dp(2), dp(14), dp(2));
@@ -1012,13 +1019,13 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         pblp.setMargins(0, 0, dp(14), dp(10));
         root.addView(pauseBtn2, pblp);
 
-        // Tap the video to cycle Full -> Minimal -> Hidden. A clear layer on top
+        // Tap the video to cycle Retro -> Full -> Hidden. A clear layer on top
         // catches taps even when the YouTube player is showing.
         tapLayer = new View(this);
         videoFrame.addView(tapLayer, new FrameLayout.LayoutParams(-1, -1));
         tapLayer.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                hud = "retro".equals(hud) ? "full" : "full".equals(hud) ? "min" : "min".equals(hud) ? "off" : "retro";
+                hud = "retro".equals(hud) ? "full" : "full".equals(hud) ? "off" : "retro";
                 prefs.put("hud", hud);
                 applyHud();
             }
@@ -1103,12 +1110,19 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             view = Ui.column(RideActivity.this);
             view.setGravity(Gravity.CENTER_HORIZONTAL);
             view.setPadding(dp(8), dp(8), dp(8), dp(10));
-            bg = Ui.rounded(0x55000000, dp(12));
+            bg = Ui.rounded(0x00000000, dp(6));
             view.setBackground(bg);
             this.label = Ui.text(RideActivity.this, label, 13, Ui.MUTED, true);
+            this.label.setTextColor(Color.WHITE);
+            this.label.setAllCaps(true);
+            this.label.setShadowLayer(1, 2, 2, 0xFF7A3D00);
             view.addView(this.label);
             value = Ui.text(RideActivity.this, "--", 30, Color.WHITE, true);
             sub = Ui.text(RideActivity.this, "", 14, Ui.MUTED, false);
+            value.setShadowLayer(1, 2, 2, 0xFF7A3D00);
+            sub.setTextColor(Color.WHITE);
+            sub.setAllCaps(true);
+            sub.setShadowLayer(1, 2, 2, 0xFF7A3D00);
             view.addView(value);
             view.addView(sub);
         }
@@ -1117,7 +1131,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             value.setText(v);
             sub.setText(state == -1 ? s + "  ↑" : state == 2 ? s + "  ↓" : s);
             // green on target, red off it (above or below)
-            int c = state == 1 ? 0xB02F9E5B : state == -1 || state == 2 || state == 3 ? 0xB8C0392B : 0x55000000;
+            int c = state == 1 ? 0xD02F9E5B : state == -1 || state == 2 || state == 3 ? 0xD8C0392B : 0x00000000;
             bg.setColor(c);
         }
     }

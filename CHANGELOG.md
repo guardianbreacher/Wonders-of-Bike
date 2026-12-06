@@ -5,6 +5,17 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.17.0] - 2026-12-06
+### Changed
+- The RetroWDW display is now called **Retro** (web and Android). It is still the default.
+- The **Full** display now uses the Retro look: an orange bar with white caps text, with every tile and the sliders.
+  Tiles turn green on target and red off it, as before.
+- Display choices are now Retro, Full and Hidden. Anyone who had Minimal saved gets Retro.
+### Added
+- A **Calories** tile in the Full display (web and Android; Android can hide it in Settings).
+### Fixed
+- Web: 0.16.3 stopped saved settings (sound, workout, classes and others) from loading. Fixed.
+
 ## [0.16.3] - 2026-12-06
 ### Fixed
 - Web: every visit now opens in the RetroWDW display. Before, a display picked earlier (for example by tapping the
