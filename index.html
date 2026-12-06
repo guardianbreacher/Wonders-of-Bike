@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wonders of Bike</title>
+<title>Wonders of Exercise</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#183a2a">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Wonders of Bike">
+<meta name="apple-mobile-web-app-title" content="Wonders of Exercise">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -120,15 +120,27 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
 .qrow input[type=range]{flex:1 1 auto;width:auto;min-width:0;min-height:36px}
 .qrow .big{min-width:3.4em;text-align:right;font-size:26px}
 .qinfo{justify-content:space-between;color:var(--muted);font-size:15px;flex-wrap:wrap}.qbtns{display:flex;gap:4px}.qbtns button{padding:4px 10px}
-@media(max-width:600px){header p{display:none}header{padding:10px 14px}h1{font-size:26px}.qrow label{min-width:5.2em;font-size:14px}}
+@media(max-width:600px){header p{font-size:14px;line-height:1.4}header{padding:10px 14px}h1{font-size:26px}.qrow label{min-width:5.2em;font-size:14px}}
 [hidden]{display:none!important}
+.panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+.topinfo{visibility:hidden}
+.tile.bad{background:#c0392bcc}.tile.good{background:#2f9e5bcc}
+.tile.coachT{grid-column:span 2}
+.pp{pointer-events:auto;min-height:0;width:30px;height:26px;padding:0;border-radius:6px;border:1px solid #ffffff44;background:#0007;color:#fff;font-size:12px;line-height:1;flex:none}
+.pp2{position:absolute;right:12px;bottom:10px;z-index:4;display:none;width:36px;height:30px}
+.stage[data-hud=min] .pp2{display:block}
+.mini.good{background:#2f9e5bb0}.mini.bad{background:#c0392bb8}
+.nudge{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;pointer-events:none;padding:3px 12px;border-radius:999px;font:600 14px Barlow,sans-serif;color:#fff;background:#000000a0;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.nudge.good{background:#2f9e5bc0}.nudge.bad{background:#c0392bc8}
+.stage:not([data-hud=off]) .nudge{display:none!important}
+@media(max-width:900px){.panels{grid-template-columns:1fr}}
 .resrow{display:flex;align-items:center;gap:10px}.resrow input[type=range]{flex:1 1 auto;width:auto;min-width:0}.resrow output{min-width:3.2em;text-align:right;font:700 22px "Barlow Condensed"}
 </style>
 </head>
 <body>
 <header>
-  <h1>Wonders of Bike: try a ride in your browser</h1>
-  <p>Load a video, then pedal with the Pedal button or the space bar (one tap per pedal stroke). The video moves only when you do. This works the same way as the Peloton app.</p>
+  <h1>Wonders of Exercise</h1>
+  <p id="summary">This is a prototype demo of Wonders of Exercise. It can be used to synchronize exercise equipment with scenic rides or standard video watching with a variety of modes to make your workout more fun and productive.</p>
 </header>
 <main>
   <div class="stage" id="stage">
@@ -147,13 +159,14 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
     <div id="ytBox" hidden style="position:absolute;inset:0;pointer-events:none"><div id="yt"></div></div>
     <div class="hud">
       <div class="top">
-        <div><div class="small" id="course">No video loaded</div><div class="seg" id="seg">Pick a trail below</div><div class="cue" id="cue"></div><div class="small" id="next"></div></div>
+        <div class="topinfo"><div class="small" id="course">No video loaded</div><div class="seg" id="seg">Pick a video below</div><div class="cue" id="cue"></div><div class="small" id="next"></div></div>
         <div style="text-align:right"><div class="small" id="src">Pedaling: on-screen</div><label class="hudvol" title="Video volume"><span aria-hidden="true">&#128266;</span><input type="range" id="hudVol" min="0" max="100" aria-label="Video volume"></label></div>
       </div>
       <div class="bottom">
         <div class="bar"><i id="prog"></i></div>
-        <div class="scrub"><span id="scrubT">0:00</span><input type="range" id="scrub" min="0" max="1000" step="1" value="0" aria-label="Video position"><span id="scrubD">0:00</span></div>
+        <div class="scrub"><button class="pp" id="pp" aria-label="Pause video">&#10074;&#10074;</button><span id="scrubT">0:00</span><input type="range" id="scrub" min="0" max="1000" step="1" value="0" aria-label="Video position"><span id="scrubD">0:00</span></div>
         <div class="tiles">
+          <div class="tile coachT" id="tCoach" data-m="coach" hidden><span id="lCoach">TARGET</span><b id="vCoach">--</b><span id="sCoach"></span></div>
           <div class="tile" id="tCad" data-m="cad"><span>CADENCE</span><b id="vCad">0</b><span id="sCad">rpm</span></div>
           <div class="tile" id="tRes" data-m="res"><span>RESISTANCE</span><b id="vRes">--</b><span id="sRes">%</span></div>
           <div class="tile" data-m="pow"><span>OUTPUT</span><b id="vPow">--</b><span id="sPow">watts</span></div>
@@ -165,44 +178,23 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
         </div>
       </div>
     </div>
-    <div class="coach" id="coach" hidden></div>
     <div class="center" id="center">Load a video to begin</div>
-    <div class="banner" id="banner"></div>
     <div class="mini" id="mini"></div>
+    <button class="pp pp2" id="pp2" aria-label="Pause video">&#10074;&#10074;</button>
+    <div class="nudge" id="nudge" hidden></div>
   </div>
 
   <section class="panel quick" aria-label="Pedaling controls">
     <div class="qrow" id="cRow"><label for="slider">Cadence</label><input type="range" id="slider" min="0" max="130" value="0" aria-label="Cadence"><span class="big" id="cadBig">0 rpm</span></div>
     <div class="qrow" id="rRow"><label for="resIn">Resistance</label><input type="range" id="resIn" min="0" max="100" value="35" aria-label="Resistance"><output id="resOut" class="big">35%</output><button id="resClr" title="Use the bike's resistance, or none">Clear</button></div>
     <div class="qrow" id="tRow" hidden><label for="tSlider">Belt speed</label><input type="range" id="tSlider" min="0" max="10" step="0.1" value="0" aria-label="Treadmill speed"><span class="big" id="tBig">0.0 mph</span></div>
-    <div class="qrow qinfo"><span id="qWatts">Output -- W</span><span id="qSpeed">Video 0×</span><span class="qbtns"><button data-c="-10">−10</button><button data-c="10">+10</button><button data-c="0">Stop</button></span></div>
+    <div class="qrow qinfo"><span id="qWatts">Output -- W</span><span id="qSpeed">Video 0×</span><span class="qbtns"><button id="qpp">Pause video</button><button data-c="-10">−10</button><button data-c="10">+10</button><button data-c="0">Stop</button></span></div>
   </section>
 
   <div class="panels">
     <section class="panel">
-      <h2>1. Trail video</h2>
-      <div class="drop" id="drop">Drop a video file here, or <button id="pick">choose a file</button><input type="file" id="file" accept="video/*" hidden></div>
-      <div class="row"><input type="text" id="url" value="https://youtu.be/MicKmYJzKmc" placeholder="archive.org, YouTube, Plex or .mp4 link" aria-label="Video link"><button id="go">Open link</button></div>
-      <div class="row"><button id="sample" data-url="https://youtu.be/MicKmYJzKmc">&#9654; Scenic ride<small style="display:block;font-size:12px;opacity:.8">speed follows your effort</small></button><button id="sample2" data-url="https://archive.org/details/the-general-keaton-and-bruckman-1926-high-quality-1080p-t-o-p-swu-fc">&#9654; Movie at normal speed<small style="display:block;font-size:12px;opacity:.8">The General (1926), plays while you pedal in your zone</small></button></div>
-      <p class="note" id="viewerNote">Inside Claude's file preview, only video files from your device can play: it blocks videos from other websites. Links (archive.org, YouTube, Plex, .mp4) work in the hosted app at <a href="https://guardianbreacher.github.io/Wonders-of-Bike/" target="_blank" rel="noopener">guardianbreacher.github.io/Wonders-of-Bike</a>, or when you open wonders-of-bike-preview.html in Chrome or Edge on a computer.</p>
-      <div class="row"><button id="install" hidden>Install as an app</button></div>
-      <h3 class="sub">Your workout</h3>
-      <div class="seg2" role="group" aria-label="Workout">
-        <button data-wk="free">Free ride<small>No targets: ride how you like</small></button>
-        <button data-wk="class">Interval class<small>Coached cadence and resistance</small></button>
-      </div>
-      <div id="classOpts">
-        <div class="seg2 three" role="group" aria-label="Intensity" style="margin-top:8px"><button data-int="easy">Easy</button><button data-int="medium">Medium</button><button data-int="hard">Hard</button></div>
-      </div>
-      <div class="row"><label for="clen">Class length</label><select id="clen"><option value="0">Whole video</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div>
-      <div class="classes" id="classes"><p class="note">Load a video to see its classes.</p></div>
-      <div class="row" style="justify-content:space-between;margin-top:10px"><label for="seek">Video position (skip ahead or rewind)</label><span class="note" id="seekT" style="margin:0">0:00 / 0:00</span></div>
-      <input type="range" id="seek" min="0" max="1000" step="1" value="0" aria-label="Video position">
-      <div class="row"><button id="fs">Full screen</button></div>
-      <div id="msg" role="status"></div>
-    </section>
-    <section class="panel">
-      <h2>2. Move</h2>
+      <h2>1. Workout options</h2>
+      <h3 class="sub">Equipment</h3>
       <div class="seg2" role="group" aria-label="Equipment" style="margin-bottom:10px">
         <button data-equip="bike">Bike<small>Cadence, resistance, watts</small></button>
         <button data-equip="tread">Treadmill<small>Belt speed (Reality Runner, Bluetooth, gamepad)</small></button>
@@ -210,22 +202,43 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
       <div id="treadOpts" hidden>
         <div class="row"><button id="rrSerial">Reality Runner (USB)</button><button id="gpBtn">Gamepad mode</button><button id="btTread">Bluetooth treadmill</button></div>
         <div class="row"><label for="rrFull">Full stick equals</label><input type="number" id="rrFull" value="8" step="0.5" min="2" max="15"> mph <span class="note" style="margin:0">(Reality Runner and gamepad)</span></div>
-        <p class="note">Walk at the pace you filmed (Settings: 3 mph) and the video plays at normal speed. Reality Runner: plug it in by USB and close its desktop app, or leave it in gamepad mode. Chrome or Edge on Windows or Linux.</p>
+        <p class="note">Walk at the pace you filmed (3 mph) and the video plays at normal speed. Reality Runner: plug it in by USB and close its desktop app, or leave it in gamepad mode. Chrome or Edge on Windows or Linux.</p>
       </div>
       <button class="pedal" id="tap">Tap to pedal (or Space)</button>
       <div class="row"><button data-c="60">Easy 60</button><button data-c="75">Cruise 75</button><button data-c="95">Fast 95</button><button id="ble" hidden>Bluetooth bike or sensor</button><button id="hrb" hidden>Heart rate monitor</button></div>
       <p class="note" id="btNote" hidden>This browser can't use Bluetooth sensors (Safari, Firefox and every iPhone browser except Bluefy). Use the slider or tap to pedal, or open the app in Chrome or Edge.</p>
-      <p class="note">The slider holds a steady cadence. Tapping overrides it, and the trail stops about two seconds after you stop tapping.</p>
+      <p class="note">The slider holds a steady cadence. Tapping overrides it, and the video stops about two seconds after you stop tapping.</p>
+      <h3 class="sub">Exercise style</h3>
+      <div class="seg2" role="group" aria-label="Exercise style">
+        <button data-wk="free">Free ride<small>No targets: ride how you like</small></button>
+        <button data-wk="class">Interval class<small>Coached cadence and resistance</small></button>
+      </div>
+      <div id="classOpts">
+        <div class="seg2 three" role="group" aria-label="Intensity" style="margin-top:8px"><button data-int="easy">Easy</button><button data-int="medium">Medium</button><button data-int="hard">Hard</button></div>
+        <p class="note">The coach shows in the metrics row: green when you're on target, red when you're not.</p>
+      </div>
+      <div class="row"><label for="clen">Class length</label><select id="clen"><option value="0">Whole video</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div>
+      <div class="classes" id="classes"><p class="note">Load a video to see its classes.</p></div>
     </section>
     <section class="panel">
-      <h2>3. Ride style</h2>
-      <div class="seg2" role="group" aria-label="Ride style">
-        <button data-mode="follow">Outdoor ride<small>Speed follows your pedaling</small></button>
-        <button data-mode="zone">Zone ride<small>Plays only in your rpm range</small></button>
+      <h2>2. Video options</h2>
+      <h3 class="sub">Video source</h3>
+      <div class="seg2" role="group" aria-label="Video mode">
+        <button data-mode="follow">Scenic ride mode<small>Video speed follows your effort</small></button>
+        <button data-mode="zone">Video mode<small>Normal speed while you're in your zone</small></button>
       </div>
       <select id="mode" hidden><option value="follow">follow</option><option value="zone">zone</option><option value="zonefollow">zonefollow</option></select>
+      <div class="row"><input type="text" id="url" value="https://youtu.be/MicKmYJzKmc" placeholder="archive.org, YouTube, Plex or .mp4 link" aria-label="Video link"><button id="go">Open link</button></div>
+      <div class="drop" id="drop">Drop a video file here, or <button id="pick">choose a file</button><input type="file" id="file" accept="video/*" hidden></div>
+      <div id="msg" role="status"></div>
+      <p class="note" id="viewerNote">Inside Claude's file preview, only video files from your device can play: it blocks videos from other websites. Links (archive.org, YouTube, Plex, .mp4) work in the hosted app at <a href="https://guardianbreacher.github.io/Wonders-of-Exercise/" target="_blank" rel="noopener">guardianbreacher.github.io/Wonders-of-Exercise</a>, or when you open wonders-of-exercise-preview.html in Chrome or Edge on a computer.</p>
+      <div class="row"><button id="install" hidden>Install as an app</button></div>
+      <div class="row" style="justify-content:space-between;margin-top:10px"><label for="seek">Video position (skip ahead or rewind)</label><span class="note" id="seekT" style="margin:0">0:00 / 0:00</span></div>
+      <input type="range" id="seek" min="0" max="1000" step="1" value="0" aria-label="Video position">
+      <div class="row"><button id="pp3">Pause video</button><button id="fs">Full screen</button></div>
+      <h3 class="sub" id="modeHead">Scenic ride settings</h3>
       <div id="followOpts">
-        <div class="seg2" role="group" aria-label="Speed follows" style="margin-top:10px">
+        <div class="seg2" role="group" aria-label="Speed follows">
           <button data-drive="power">Power (watts)<small>Cadence and resistance together, like a real bike</small></button>
           <button data-drive="cadence">Cadence only<small>Faster legs, faster video</small></button>
         </div>
@@ -240,21 +253,21 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
       <div id="zoneOpts">
         <div class="row"><label>Zone</label><input type="number" id="zmin" value="60" aria-label="Zone lowest rpm"> to <input type="number" id="zmax" value="110" aria-label="Zone highest rpm"> rpm</div>
         <label class="row"><input type="checkbox" id="zf"> Inside the zone, speed still follows pedaling</label>
-        <p class="note">In an interval class, a zone ride works like a spin class: each section sets its own cadence range, and the video plays only while you pedal inside it. On-screen cues tell you to speed up or ease off.</p>
+        <p class="note">With an interval class, video mode works like a spin class: each section sets its own range, and the video plays only while you're inside it.</p>
       </div>
-      <h2 style="margin-top:16px">Display</h2>
+      <h3 class="sub">Display</h3>
       <div class="seg2 three" role="group" aria-label="On-screen display">
         <button data-hud="full">Full</button><button data-hud="min">Minimal</button><button data-hud="off">Hidden</button>
       </div>
       <p class="note" style="margin-top:10px">Show in the Full display:</p>
       <div class="chips" id="metricChips"></div>
       <div class="row"><button id="snd">Sound: on</button><label for="vol">Volume</label><input type="range" id="vol" min="0" max="100" value="100" style="flex:1 1 120px;width:auto"></div>
-      <p class="note">Click the video or press H to switch the display. M turns sound on or off; the up and down arrow keys change the volume.</p>
+      <p class="note">Click the video or press H to switch the display. Hidden shows only a small, short note when a class asks you to change pace. K pauses or plays the video, M turns sound on or off, and the up and down arrow keys change the volume.</p>
     </section>
   </div>
 </main>
 <script>
-const HOME='https://guardianbreacher.github.io/Wonders-of-Bike/';
+const HOME='https://guardianbreacher.github.io/Wonders-of-Exercise/';
 {
 const $=id=>document.getElementById(id);
 const vid=$('vid'),stage=$('stage');
@@ -275,7 +288,7 @@ $('hudVol').addEventListener('input',e=>{$('vol').value=e.target.value;P.vol(vol
 $('hudVol').closest('label').addEventListener('click',e=>e.stopPropagation());
 function syncUi(){const m=$('mode').value;
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode==='follow'?m==='follow':m!=='follow')));
-  $('zf').checked=m==='zonefollow';$('followOpts').hidden=m==='zone';$('zoneOpts').hidden=m==='follow';
+  $('zf').checked=m==='zonefollow';$('followOpts').hidden=m==='zone';$('zoneOpts').hidden=m==='follow';$('modeHead').textContent=m==='follow'?'Scenic ride settings':'Video mode settings';
   const r=num('ref',75),mx=num('max',2),pw=num('pref',120);$('refOut').textContent=r;$('prefOut').textContent=pw;
   document.querySelectorAll('[data-drive]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.drive===S.drive)));
   $('powOpts').hidden=tread()||S.drive!=='power';$('cadOpts').hidden=tread()||S.drive==='power';
@@ -284,7 +297,7 @@ function syncUi(){const m=$('mode').value;
   stage.dataset.hud=S.hud;document.querySelectorAll('[data-hud]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(b.dataset.hud===S.hud))});
   $('snd').textContent='Sound: '+(S.sound?'on':'off')}
 document.querySelectorAll('[data-drive]').forEach(b=>b.addEventListener('click',()=>{S.drive=b.dataset.drive;save();syncUi()}));
-document.querySelectorAll('.seg2 [data-mode]').forEach(b=>b.addEventListener('click',()=>{$('mode').value=b.dataset.mode==='follow'?'follow':($('zf').checked?'zonefollow':'zone');save();syncUi()}));
+document.querySelectorAll('.seg2 [data-mode]').forEach(b=>b.addEventListener('click',()=>{$('mode').value=b.dataset.mode==='follow'?'follow':($('zf').checked?'zonefollow':'zone');save();syncUi();modeSample(b.dataset.mode)}));
 $('zf').addEventListener('change',()=>{$('mode').value=$('zf').checked?'zonefollow':'zone';save();syncUi()});
 document.querySelectorAll('button[data-hud]').forEach(b=>b.addEventListener('click',()=>{S.hud=b.dataset.hud;save();syncUi()}));
 const HUDS=['full','min','off'];
@@ -315,7 +328,7 @@ const msg=(t,links,force)=>{if(blockedShown&&!force)return;const m=$('msg');m.te
 const SAMPLE='https://archive.org/details/the-skeleton-dance_1929';
 const inViewer=!/^(https?|file):$/.test(location.protocol)||location.origin==='null'||/(^|\.)(claude\.ai|claudeusercontent\.com|anthropic\.com|claude\.site)$/.test(location.hostname);
 function viewerBlocked(){if(blockedShown)return;blockedShown=true;notice('Links can\u2019t play in this preview');
-  msg('This preview blocks videos from other websites, so links can\u2019t play here. Open the hosted app instead, where they work. Or download the video and choose it as a file above.',[['Open the hosted Wonders of Bike app',HOME+'#'+encodeURIComponent($('url').value.trim()||SAMPLE)]],true)}
+  msg('This preview blocks videos from other websites, so links can\u2019t play here. Open the hosted app instead, where they work. Or download the video and choose it as a file above.',[['Open the hosted Wonders of Exercise app',HOME+'#'+encodeURIComponent($('url').value.trim()||SAMPLE)]],true)}
 // Any other sandbox that blocks media or lookups says so through a CSP violation.
 document.addEventListener('securitypolicyviolation',e=>{if(/^(media|connect|frame|script)-src/.test(e.effectiveDirective||e.violatedDirective||''))viewerBlocked()});
 const notice=t=>{S.notice=t};
@@ -332,7 +345,7 @@ function tap(){const n=performance.now();if(n-S.lastTap>12000)S.taps=[];S.taps.p
 $('tap').addEventListener('pointerdown',e=>{e.preventDefault();tap()});
 addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)tap()}
-  else if(e.key==='h'||e.key==='H')cycleHud();else if(e.key==='m'||e.key==='M')setSound(!S.sound);
+  else if(e.key==='h'||e.key==='H')cycleHud();else if(e.key==='k'||e.key==='K'||e.key==='p'||e.key==='P')setPaused(!S.userPaused);else if(e.key==='m'||e.key==='M')setSound(!S.sound);
   else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();$('vol').value=Math.max(0,Math.min(100,num('vol',100)+(e.key==='ArrowUp'?10:-10)));$('hudVol').value=$('vol').value;P.vol(vol());save()}});
 
 function segment(){return S.course?S.course.segs[S.seg]:null}
@@ -429,11 +442,12 @@ function startRide(i){
     segs:cls?intervals(r[0],r[1],S.int):[{label:'Free ride',start:r[0],end:r[1],cad:null,cue:''}]};
   S.seg=0;S.done=false;S.ride=0;S.dist=0;S.tgt=0;S.inT=0;S.started=false;S.cur=0;S.stepping=false;P.seek(r[0]);S.lastT=r[0];
   renderClasses();showSeg();msg('');
-  P.pause();
+  P.pause();if(S.userPaused)setPaused(false);
 }
 function showSeg(){const s=segment();if(!s)return;
-  if(S.course.segs.length>1)banner(s.label+(s.cad?' · '+s.cad[0]+'–'+s.cad[1]+' '+U()+'':'')+(s.cue?'\n'+s.cue:''))}
-let bt;function banner(t){const b=$('banner');b.textContent=t;b.style.whiteSpace='pre-line';b.style.display='block';clearTimeout(bt);bt=setTimeout(()=>b.style.display='none',5500)}
+  if(S.course.segs.length>1&&s.cad)nudge(s.label+' \u00b7 '+s.cad[0]+'\u2013'+s.cad[1]+' '+U(),'',4000)}
+// Hidden display: a small, short note at the bottom, only when a class or zone asks for a change.
+let nt;function nudge(t,cls,ms){const n=$('nudge');n.textContent=t;n.className='nudge '+(cls||'');n.hidden=false;clearTimeout(nt);nt=setTimeout(()=>{n.hidden=true},ms||3000)}
 
 function loadSrc(src,title){if(/^blob:/.test(src))blockedShown=false;
   S.notice='';S.fallback=null;S.loaded=false;S.course=null;S.title=title;vid.hidden=false;$('scene').style.display='none';
@@ -448,14 +462,15 @@ vid.addEventListener('error',()=>{
   S.loaded=false;S.notice='Couldn\u2019t play that video';$('seg').textContent='Couldn\u2019t play that video';
   msg(location.protocol==='file:'||!/claude/.test(location.host)?'The browser couldn\u2019t play this video. An H.264 MP4 works best.':'The Claude viewer blocks videos from other websites. Download this page and open it in Chrome to use links, or pick a file from your computer.')});
 $('pick').addEventListener('click',()=>$('file').click());
-$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)loadSrc(URL.createObjectURL(f),f.name.replace(/\.[^.]+$/,''))});
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f){S.link='';$('url').value=''}if(f)loadSrc(URL.createObjectURL(f),f.name.replace(/\.[^.]+$/,''))});
 const drop=$('drop');
 drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
 drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
-drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];if(f)loadSrc(URL.createObjectURL(f),f.name.replace(/\.[^.]+$/,''))});
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];if(f){S.link='';$('url').value=''}if(f)loadSrc(URL.createObjectURL(f),f.name.replace(/\.[^.]+$/,''))});
 
 async function openLink(u){
   u=u.trim();if(!/^https?:\/\//i.test(u)){msg('Paste a link starting with http:// or https://');return}
+  S.link=u;
   const yid=ytId(u);
   if(yid){loadYouTube(yid);return}
   const a=u.match(/archive\.org\/details\/([^/?#]+)(?:\/([^?#]+))?/i);
@@ -482,8 +497,8 @@ async function openLink(u){
 function ytId(u){const m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
 function loadYouTube(id){
   if(inViewer){notice('YouTube can\u2019t play inside the Claude viewer');
-    msg('The Claude viewer blocks players from other websites, YouTube included. YouTube works in the hosted app and in the bike app.',[['Open the hosted Wonders of Bike app',HOME],['Open the video on YouTube','https://www.youtube.com/watch?v='+id]]);return}
-  if(location.protocol==='file:')msg('YouTube only plays on a page with a real web address, so it will likely fail here (error 153). Open the hosted app instead.',[['Open the hosted Wonders of Bike app',HOME]]);
+    msg('The Claude viewer blocks players from other websites, YouTube included. YouTube works in the hosted app and in the bike app.',[['Open the hosted Wonders of Exercise app',HOME],['Open the video on YouTube','https://www.youtube.com/watch?v='+id]]);return}
+  if(location.protocol==='file:')msg('YouTube only plays on a page with a real web address, so it will likely fail here (error 153). Open the hosted app instead.',[['Open the hosted Wonders of Exercise app',HOME]]);
   vid.pause();vid.hidden=true;$('scene').style.display='none';$('ytBox').hidden=false;
   S.loaded=false;S.course=null;S.title='YouTube video';S.notice='Loading YouTube...';
   const make=()=>{if(yp){try{yp.destroy()}catch(e){}}
@@ -505,9 +520,12 @@ function pickArchive(files){let orig=null,bps=0,der=null,rank=99;
     const r=fmt==='h.264 ia'?0:fmt==='h.264'?1:fmt.includes('512kb')?2:fmt.includes('mpeg4')?3:n.endsWith('.mp4')?4:5;if(r<rank){rank=r;der=f.name}}
   return orig&&(!der||(bps&&bps<=12e6))?orig:(der||orig)}
 $('go').addEventListener('click',()=>openLink($('url').value));
-function playSample(b,mode){$('url').value=b.dataset.url;$('mode').value=mode;save();syncUi();openLink(b.dataset.url)}
-$('sample').addEventListener('click',()=>playSample($('sample'),'follow'));
-$('sample2').addEventListener('click',()=>playSample($('sample2'),'zone'));
+// Scenic ride mode / Video mode. With no video of your own loaded, each mode loads its sample.
+const SAMPLES={follow:'https://youtu.be/MicKmYJzKmc',zone:'https://archive.org/details/the-general-keaton-and-bruckman-1926-high-quality-1080p-t-o-p-swu-fc'};
+const isSample=u=>u===SAMPLES.follow||u===SAMPLES.zone;
+function modeSample(m){const u=SAMPLES[m];const cur=$('url').value.trim();
+  if((!cur||isSample(cur))&&(!S.loaded||isSample(S.link||''))&&S.link!==u){$('url').value=u;openLink(u)}}
+{const cur=$('url').value.trim(),m=$('mode').value==='follow'?'follow':'zone';if(isSample(cur))$('url').value=SAMPLES[m]}
 // A link after # opens straight away (the viewer's "Open the hosted app" button passes it along).
 if(location.hash.length>1){try{const h=decodeURIComponent(location.hash.slice(1));if(/^https?:\/\//.test(h)){$('url').value=h;openLink(h)}}catch(e){}}
 if(!inViewer)$('viewerNote').hidden=true;
@@ -528,13 +546,18 @@ document.querySelectorAll('[data-wk]').forEach(b=>b.addEventListener('click',()=
 document.querySelectorAll('[data-int]').forEach(b=>b.addEventListener('click',()=>{S.int=b.dataset.int;workoutChanged()}));
 $('clen').addEventListener('change',()=>{S.cls=0;workoutChanged()});
 syncWorkout();
-window.WOB={get S(){return S},setCad,startRide};// for testing and the console
+// Pause / play: stop the video (to take a call, or while scrubbing) and keep pedaling.
+function setPaused(p){S.userPaused=!!p;if(p&&S.loaded&&!P.paused())P.pause();S.stepping=false;
+  const lab=p?'Play video':'Pause video',ic=p?'\u25B6':'\u275A\u275A';
+  for(const id of['pp','pp2']){$(id).textContent=ic;$(id).setAttribute('aria-label',lab)}$('qpp').textContent=lab;$('pp3').textContent=lab}
+for(const id of['pp','pp2','qpp','pp3'])$(id).addEventListener('click',e=>{e.stopPropagation();setPaused(!S.userPaused)});
+window.WOB={get S(){return S},setCad,startRide,setPaused};// for testing and the console
 // Metrics shown in the Full display
-const METRICS=[['cad','Cadence'],['res','Resistance'],['pow','Output'],['hr','Heart rate'],['spd','Speed'],['time','Ride time'],['dist','Distance'],['tgt','On target']];
-function applyMetrics(){let n=0;document.querySelectorAll('.tiles .tile').forEach(t=>{const h=S.hide.includes(t.dataset.m);t.hidden=h;if(!h)n++});
+const METRICS=[['coach','Coach'],['cad','Cadence'],['res','Resistance'],['pow','Output'],['hr','Heart rate'],['spd','Speed'],['time','Ride time'],['dist','Distance'],['tgt','On target']];
+function applyMetrics(){let n=0;document.querySelectorAll('.tiles .tile').forEach(t=>{if(t.dataset.m==='coach'){if(!t.hidden)n+=2;return}const h=S.hide.includes(t.dataset.m);t.hidden=h;if(!h)n++});
   document.querySelector('.tiles').style.gridTemplateColumns='repeat('+Math.max(1,n)+',minmax(0,1fr))'}
 METRICS.forEach(([k,l])=>{const lab=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!S.hide.includes(k);
-  cb.addEventListener('change',()=>{S.hide=S.hide.filter(x=>x!==k);if(!cb.checked)S.hide.push(k);save();applyMetrics()});lab.append(cb,' '+l);$('metricChips').appendChild(lab)});
+  cb.addEventListener('change',()=>{S.hide=S.hide.filter(x=>x!==k);if(!cb.checked)S.hide.push(k);if(k==='coach'&&!cb.checked)$('tCoach').hidden=true;save();applyMetrics()});lab.append(cb,' '+l);$('metricChips').appendChild(lab)});
 applyMetrics();
 // Video position: skip boring bits or rewind
 let scrubAt=0;
@@ -558,8 +581,8 @@ async function connectHr(){
 function heartRate(){const n=performance.now();if(S.hr&&n-S.hrAt<5000)return S.hr;if(S.bikeHr&&n-S.bikeHrAt<5000)return S.bikeHr;return NaN}
 function resistance(){if(S.res!=null&&performance.now()-S.resAt<5000)return S.res;return S.resManual?+$('resIn').value:NaN}
 // Short tile labels when the bottom strip is narrow (phones)
-const TL=[['CADENCE','RPM'],['RESISTANCE','RES'],['OUTPUT','WATTS'],['HEART RATE','HR'],['SPEED','SPEED'],['TIME','TIME'],['DISTANCE','DIST'],['ON TARGET','TARGET']];
-function fitLabels(){const short=stage.clientWidth<700,t=S.equip==='tread';document.querySelectorAll('.tiles .tile').forEach((x,i)=>{const sp=x.querySelector('span');let l=TL[i];if(t&&i===0)l=['BELT SPEED','MPH'];if(t&&i===1)l=['INCLINE','INCL'];if(sp&&l)sp.textContent=l[short?1:0]})}
+const TL=[['CADENCE','RPM'],['RESISTANCE','RES'],['OUTPUT','PWR'],['HEART RATE','HR'],['SPEED','SPD'],['TIME','TIME'],['DISTANCE','DIST'],['ON TARGET','TGT']];
+function fitLabels(){const short=stage.clientWidth<700,t=S.equip==='tread';document.querySelectorAll('.tiles .tile:not(.coachT)').forEach((x,i)=>{const sp=x.querySelector('span');let l=TL[i];if(t&&i===0)l=['BELT SPEED','MPH'];if(t&&i===1)l=['INCLINE','INCL'];if(sp&&l)sp.textContent=l[short?1:0]})}
 addEventListener('resize',fitLabels);fitLabels();syncEquip();
 $('resIn').addEventListener('input',e=>{S.resManual=true;$('resOut').textContent=e.target.value+'%'});
 $('resClr').addEventListener('click',()=>{S.resManual=false;$('resIn').value=0;$('resOut').textContent='--'});
@@ -571,7 +594,7 @@ async function echelon(dev,svc){
   const w=await svc.getCharacteristic(echId(2));let cad=0,timer=null;
   const onv=e=>{const v=e.target.value;if(v.byteLength<2||v.getUint8(0)!==0xf0)return;const c=v.getUint8(1);
     if(c===0xe0&&v.byteLength===8){clearInterval(timer);dev.gatt.disconnect();$('src').textContent='Pedaling: on-screen';
-      msg('This Echelon bike has Echelon\u2019s 2025 firmware lock, which stops it sharing pedaling data with any app but Echelon\u2019s. Wonders of Bike can\u2019t read it. A clip-on Bluetooth cadence sensor works instead.');return}
+      msg('This Echelon bike has Echelon\u2019s 2025 firmware lock, which stops it sharing pedaling data with any app but Echelon\u2019s. Wonders of Exercise can\u2019t read it. A clip-on Bluetooth cadence sensor works instead.');return}
     if(c===0xd2&&v.byteLength===5){S.res=v.getUint8(3);S.resAt=performance.now();bikeCad(cad)}
     if(c===0xd1&&v.byteLength===13){cad=v.getUint8(10);bikeCad(cad)}};
   for(const n of [3,4]){try{const ch=await svc.getCharacteristic(echId(n));ch.addEventListener('characteristicvaluechanged',onv);await ch.startNotifications()}catch(e){}}
@@ -608,7 +631,7 @@ async function connectBle(){
   }catch(e){msg('Bluetooth: '+e.message)}
 }
 
-function judge(v,z){if(!z)return'';return v<z[0]?'low':v>z[1]?'high':'good'}
+function judge(v,z){if(!z)return'';return v<z[0]||v>z[1]?'bad':'good'}
 setInterval(()=>{
   const now=performance.now(),dt=Math.min(.5,(now-S.last)/1000);S.last=now;
   const c=cfg(),cad=effort(),seg=segment();
@@ -617,7 +640,8 @@ setInterval(()=>{
   S.cur+= (tgt-S.cur)*(1-Math.exp(-dt/tau));if(Math.abs(S.cur-tgt)<.005)S.cur=tgt;
   const r=S.cur<.02?0:S.cur;S.rate=r;
   if(S.loaded&&S.course&&!S.done){
-    if(r>=P.minRate){S.stepping=false;P.setRate(r);if(P.paused()&&!P.ended())P.play()}
+    if(S.userPaused){S.stepping=false;if(!P.paused())P.pause()}
+    else if(r>=P.minRate){S.stepping=false;P.setRate(r);if(P.paused()&&!P.ended())P.play()}
     else if(r>0&&P.canStep&&c.step){ // very slow: hold the picture and step forward frame by frame
       if(!S.stepping){S.stepping=true;S.crawl=P.time();P.pause()}
       S.crawl=Math.min(P.dur()-.04,S.crawl+r*dt);
@@ -656,24 +680,28 @@ setInterval(()=>{
   // scrub bars follow the video unless the rider is dragging one
   {const d=P.dur&&S.loaded?P.dur():0,t=S.loaded?P.time():0;if(performance.now()-scrubAt>600){const v=d?Math.round(1000*t/d):0;$('seek').value=v;$('scrub').value=v}
    $('seekT').textContent=clock(t)+' / '+clock(d);$('scrubT').textContent=clock(t);$('scrubD').textContent=clock(d)}
-  // coach: spin-class style cadence instructions
-  const coach=$('coach');let coachOn=false;
+  // coach: lives in the metrics row (green on target, red off). Minimal tints its pill; Hidden gets short nudges.
+  let coachOn=false,cst='';
   if(S.loaded&&S.course&&!S.done&&(c.mode!=='follow'||(seg&&seg.cad))){const zz=zone(seg,c);coachOn=true;
     const segs=S.course.segs,nx=segs[S.seg+1],rate=Math.max(c.mode==='follow'?S.rate:1,.1),left=seg&&seg.end?(seg.end-P.time())/rate:0;
-    const rr=seg&&seg.res?' · resistance '+seg.res[0]+'–'+seg.res[1]:'';
-    let big,cls,small;
-    if(cad<zz[0]){cls='low';big='▲ Faster: '+V()+' '+zz[0]+'–'+zz[1]+' '+U()+'';small='You’re at '+F(cad)+' '+U()+''+(c.mode!=='follow'?' · the video waits for you':'')}
-    else if(cad>zz[1]){cls='high';big='▼ Ease off: '+zz[0]+'–'+zz[1]+' '+U()+'';small='You’re at '+F(cad)+' '+U()+''+(c.mode!=='follow'?' · too fast pauses the video':'')}
-    else{cls='good';big='✓ Hold '+zz[0]+'–'+zz[1]+' '+U()+'';small=seg&&segs.length>1?seg.label+rr:'Perfect pace'}
-    if(nx&&left>0&&left<=10)small='Get ready: '+nx.label+' '+(nx.cad?nx.cad[0]+'–'+nx.cad[1]+' '+U()+' ':'')+'in '+Math.ceil(left);
-    else if(nx&&cls==='good'&&left>0)small+=' · next: '+nx.label+' in '+clock(left);
-    coach.className='coach '+cls;coach.textContent=big;const sm=document.createElement('small');sm.textContent=small;coach.appendChild(sm)}
-  coach.hidden=!coachOn;
-  stage.classList.toggle('coaching',coachOn);
+    cst=cad<zz[0]?'low':cad>zz[1]?'high':'good';
+    const arrow=cst==='low'?'\u25B2 ':cst==='high'?'\u25BC ':'\u2713 ';
+    $('lCoach').textContent=(seg&&segs.length>1?seg.label:'Zone').toUpperCase();
+    $('vCoach').textContent=arrow+zz[0]+'\u2013'+zz[1];
+    $('sCoach').textContent=nx&&left>0?nx.label+' in '+(left<=10?Math.ceil(left)+'s':clock(left)):U();
+    $('tCoach').className='tile coachT '+(cst==='good'?'good':'bad');
+    $('mini').className='mini '+(cst==='good'?'good':'bad');
+    $('mini').textContent=arrow+$('mini').textContent;
+    // Hidden display: nudge after 2 s off target, again every 20 s, and once when back on target
+    if(cst!=='good'){if(!S.offAt)S.offAt=now;if(now-S.offAt>2000&&(!S.nudgedAt||now-S.nudgedAt>20000)&&!S.userPaused){S.nudgedAt=now;
+        nudge((cst==='low'?'\u25B2 Faster: ':'\u25BC Ease off: ')+zz[0]+'\u2013'+zz[1]+' '+U(),'bad',3500)}}
+    else{if(S.nudgedAt&&S.offAt)nudge('\u2713 On target','good',1800);S.offAt=0;S.nudgedAt=0}}
+  else{$('mini').className='mini';S.offAt=0}
+  {const t=$('tCoach'),want=!coachOn||S.hide.includes('coach');if(t.hidden!==want){t.hidden=want;applyMetrics()}}
   let ct='';
   if(!S.loaded)ct=S.notice||(vid.hidden&&$('ytBox').hidden?'Load a video to begin':'Loading...');
-  else if(S.done){const rs=classRanges();ct=(rs.length>1?'Class '+(S.cls+1)+' complete! ':'Trail complete! ')+clock(S.ride)+' · '+S.dist.toFixed(2)+' mi'+(rs.length>1&&S.cls+1<rs.length?'\nTap Class '+(S.cls+2)+' to keep going':'')}
-  else if(S.rate<=0&&coachOn){ct=''}
+  else if(S.done){const rs=classRanges();ct=(rs.length>1?'Class '+(S.cls+1)+' complete! ':'Ride complete! ')+clock(S.ride)+' · '+S.dist.toFixed(2)+' mi'+(rs.length>1&&S.cls+1<rs.length?'\nTap Class '+(S.cls+2)+' to keep going':'')}
+  else if(S.userPaused)ct='Paused';
   else if(S.rate<=0){if(c.mode!=='follow'){const zz=zone(seg,c);ct=(cad>zz[1]?'Ease off: ':V(true)+' at ')+zz[0]+'–'+zz[1]+' '+U()+' to play'}else ct=S.started?'Keep pedaling to move':'Start pedaling to begin'}
   $('center').textContent=ct;$('center').style.display=ct?'grid':'none';
 },100);
