@@ -1,4 +1,4 @@
-# Wonders of Exercise
+# Wonders of Cardio
 
 An Android app for a Peloton bike (or any Android tablet) that plays your own
 walking video of a park or nature trail and ties its playback speed to your
@@ -8,9 +8,9 @@ Exercise courses add segments with cadence and resistance targets on top.
 It's inspired by the "ride through real places" exercise-bike idea. It uses no
 names, art, music or other material from any theme park.
 
-- Web app: https://guardianbreacher.github.io/Wonders-of-Exercise/ (install it from the browser as an app)
-- `WondersOfExercise.apk`: ready to install (version 0.15.3, debug-signed)
-- `web/index.html` (also `wonders-of-exercise-preview.html`): a browser version for trying rides on a computer
+- Web app: https://guardianbreacher.github.io/Wonders-of-Cardio/ (install it from the browser as an app)
+- `WondersOfCardio.apk`: ready to install (version 0.16.0, debug-signed)
+- `web/index.html` (also `wonders-of-cardio-preview.html`): a browser version for trying rides on a computer
 - `app/src/main/java/com/pedaltrails/`: source code (plain Java, no extra libraries)
 - `build.sh`: builds the APK on Linux without Android Studio
 - `build.gradle`, `settings.gradle`, `app/build.gradle`: open the folder in Android Studio instead
@@ -62,7 +62,7 @@ Google's free **Android SDK Platform Tools** (`adb`):
    Run `adb devices` again; the Peloton should be listed as `device`.
 4. Install the app:
    ```
-   adb install -r WondersOfExercise.apk
+   adb install -r WondersOfCardio.apk
    ```
 5. Start it once, so it makes its video folder:
    ```
@@ -77,7 +77,7 @@ Google's free **Android SDK Platform Tools** (`adb`):
 **Opening the app later.** Peloton's home screen doesn't list sideloaded apps. You can:
 - run the `adb shell am start ...` command above, or
 - sideload a simple Android launcher app and choose it when you press the Peloton
-  logo/home button (this is how most people do it), then open Wonders of Exercise from there.
+  logo/home button (this is how most people do it), then open Wonders of Cardio from there.
 
 **No cable after the first time (optional).** With the cable plugged in, run
 `adb tcpip 5555`. Unplug it, find the Peloton's Wi-Fi IP address in its settings, and run
@@ -88,7 +88,7 @@ until the bike restarts.
 - A Peloton software update can remove sideloaded apps or switch developer mode off.
   If that happens, repeat the steps. A factory reset removes everything.
 - `adb uninstall com.pedaltrails` also deletes the videos in the app's folder.
-  To keep them, put videos in `/sdcard/WondersOfExercise/` instead (the app asks for storage permission to read it).
+  To keep them, put videos in `/sdcard/WondersOfCardio/` instead (the app asks for storage permission to read it).
 - Sideloading isn't supported by Peloton. Do it at your own risk.
 
 ## 2. Where the cadence comes from
@@ -157,7 +157,7 @@ The **About this device** section shows your model and Android version, which he
 ## 3. Videos from anywhere
 
 Besides files on the bike, the app plays online videos. Tap **Add an online video** on the home
-screen and paste a link, or use **Share** / **Open with → Wonders of Exercise** from another app.
+screen and paste a link, or use **Share** / **Open with → Wonders of Cardio** from another app.
 
 | Link | What happens |
 |---|---|
@@ -275,8 +275,8 @@ If a course has a problem, such as a missing video, the home screen lists it.
 
 ## Try it on a computer first
 
-Open **https://guardianbreacher.github.io/Wonders-of-Exercise/** in Chrome or Edge (YouTube links need this
-hosted address; opened as a file, YouTube refuses with error 153). You can also open `wonders-of-exercise-preview.html` directly.
+Open **https://guardianbreacher.github.io/Wonders-of-Cardio/** in Chrome or Edge (YouTube links need this
+hosted address; opened as a file, YouTube refuses with error 153). You can also open `wonders-of-cardio-preview.html` directly.
 Load a video file or paste a link (archive.org,
 Plex, .mp4). Then "pedal" with the slider, the preset buttons, or by tapping Space once per pedal stroke.
 In Chrome it can also connect to a Bluetooth cadence sensor. The speed and zone settings work like the
@@ -289,16 +289,16 @@ The project is a git repository, and each release has a tag (`git tag` lists the
 (0.3.0 → 0.4.0) and the last number for fixes (0.4.0 → 0.4.1). `CHANGELOG.md` lists what changed in each one.
 The APK, the preview HTML and the signing keystore are build outputs. They sit next to the repository but aren't committed.
 
-The code lives at https://github.com/guardianbreacher/Wonders-of-Exercise. The full history also ships as
-`wonders-of-exercise.bundle`, a single-file git repository. To get a working copy with every
-version: `git clone wonders-of-exercise.bundle wonders-of-exercise`, then for example `git checkout v0.3.0`.
+The code lives at https://github.com/guardianbreacher/Wonders-of-Cardio. The full history also ships as
+`wonders-of-cardio.bundle`, a single-file git repository. To get a working copy with every
+version: `git clone wonders-of-cardio.bundle wonders-of-cardio`, then for example `git checkout v0.3.0`.
 
 ## 8. Building from source
 
 **Android Studio:** open this folder and run *Build → Build APK(s)*. (The Gradle files
 are standard but weren't run when this version was made; see below.)
 
-**Linux, no Android Studio** (how `WondersOfExercise.apk` was built):
+**Linux, no Android Studio** (how `WondersOfCardio.apk` was built):
 ```
 sudo apt install android-sdk android-sdk-platform-23 dalvik-exchange default-jdk
 ./build.sh

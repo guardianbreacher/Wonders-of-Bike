@@ -70,7 +70,8 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
 
     // stats
     private boolean started;
-    private double rideSec, movingSec, distanceM;
+    private double rideSec, movingSec, distanceM, kcal;
+    private TextView retroText;
     private double cadSum, cadSamples, powSum, powSamples, targetSec, inTargetSec;
 
     // views
@@ -224,6 +225,9 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         if (!started && rate > 0) started = true;
         if (started && !finished) {
             rideSec += dt;
+            // calories, estimated: about 1 kcal per kJ of work (the usual bike-computer rule)
+            float wNow = SpeedController.watts(m);
+            if (wNow > 0) kcal += wNow * dt / 1000.0;
             if (rate > 0) movingSec += dt;
             if (cad > 0) { cadSum += cad * dt; cadSamples += dt; }
             if (!Float.isNaN(m.power) && m.power > 0) { powSum += m.power * dt; powSamples += dt; }
@@ -355,6 +359,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         summary.setVisibility(View.GONE);
         finished = false;
         started = false;
+        kcal = 0;
         rideSec = movingSec = distanceM = cadSum = cadSamples = powSum = powSamples = targetSec = inTargetSec = 0;
         hrSum = hrSamples = 0;
         speed.reset();
@@ -721,6 +726,13 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         if (stepping) mini += "  ·  frame by frame";
         if (seg != null && course.segments.size() > 1) mini += "  ·  " + seg.label;
         miniText.setText(mini);
+        if (retroText != null && "retro".equals(hud)) {
+            float w = SpeedController.watts(m);
+            double roadMph = Float.isNaN(m.cadence) || m.cadence < 3 || !(w > 0) ? 0 : SpeedController.roadSpeed(w) * 2.237;
+            String t = String.format(Locale.US, "%.1f  miles per hour      %d  calories burned", roadMph, Math.round(kcal));
+            if (coachOn) t += "      " + (cst == -1 ? "▲ " : cst == 2 ? "▼ " : "✓ ") + range(zone[0], zone[1]) + "  target rpm";
+            retroText.setText(t);
+        }
         if (finished || "off".equals(hud)) {
             centerText.setVisibility(View.GONE);
         } else if (resolving) {
@@ -956,6 +968,20 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
 
         // ---- minimal display: one quiet line in the corner
+        // ---- RetroWDW: a 90s exercise-video banner along the bottom, in the logo's orange
+        retroText = Ui.text(this, "", 30, Color.WHITE, true);
+        retroText.setAllCaps(true);
+        retroText.setGravity(Gravity.CENTER);
+        retroText.setSingleLine(true);
+        retroText.setShadowLayer(2, 3, 3, 0xFF7A3D00);
+        retroText.setLetterSpacing(0.04f);
+        retroText.setPadding(dp(24), dp(6), dp(24), dp(6));
+        GradientDrawable rbg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFFF39A2B, 0xFFE07B00, 0xFFC86A00});
+        rbg.setStroke(dp(2), 0xFFFFD9A8);
+        retroText.setBackground(rbg);
+        FrameLayout.LayoutParams rlp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        rlp.setMargins(dp(70), 0, dp(70), dp(36));
+        root.addView(retroText, rlp);
         miniText = Ui.text(this, "", 15, 0xD0FFFFFF, true);
         miniText.setBackground(Ui.rounded(0x55000000, dp(20)));
         miniText.setPadding(dp(12), dp(4), dp(12), dp(4));
@@ -984,7 +1010,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         videoFrame.addView(tapLayer, new FrameLayout.LayoutParams(-1, -1));
         tapLayer.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                hud = "full".equals(hud) ? "min" : "min".equals(hud) ? "off" : "full";
+                hud = "retro".equals(hud) ? "full" : "full".equals(hud) ? "min" : "min".equals(hud) ? "off" : "retro";
                 prefs.put("hud", hud);
                 applyHud();
             }
@@ -1023,7 +1049,8 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         bottomBar.setBackground(full ? new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{0x99000000, 0x00000000}) : null);
         miniText.setVisibility("min".equals(hud) ? View.VISIBLE : View.GONE);
-        if (pauseBtn2 != null) pauseBtn2.setVisibility("min".equals(hud) ? View.VISIBLE : View.GONE);
+        if (retroText != null) retroText.setVisibility("retro".equals(hud) ? View.VISIBLE : View.GONE);
+        if (pauseBtn2 != null) pauseBtn2.setVisibility("min".equals(hud) || "retro".equals(hud) ? View.VISIBLE : View.GONE);
         if (!off && nudgeText != null) nudgeText.setVisibility(View.GONE);
         // On-screen pedaling buttons stay unless the display is fully hidden.
         bottomBar.setVisibility(off ? View.GONE : View.VISIBLE);

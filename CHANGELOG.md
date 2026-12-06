@@ -5,6 +5,22 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.16.0] - 2026-12-06
+### Changed
+- Renamed the app to **Wonders of Cardio** everywhere: app name, web app, APK `WondersOfCardio.apk`, preview
+  `wonders-of-cardio-preview.html`, bundle, source zip, project folder, and the web link
+  https://guardianbreacher.github.io/Wonders-of-Cardio/ (live once the GitHub project is renamed). The shared video
+  folder is now `/sdcard/WondersOfCardio/`; the older `WondersOfExercise`, `WondersOfBike` and `PedalTrails` folders
+  are still read. The Android package stays `com.pedaltrails`, so updates install over older versions.
+- New logo (Phil's heart-and-figure graphic) everywhere: Android icons, home screen, web tab/install icons, header,
+  start screen, panel headings and footer. The original is in `art/`.
+### Added
+- **RetroWDW** display, now the default (web and Android): a 90s exercise-video style banner along the bottom of the
+  video, orange with big white caps: speed in miles per hour and calories burned, plus the target during a class.
+  Bike speed is the road speed your watts would give outdoors; calories are estimated (about 1 kcal per kJ of work
+  on a bike; the ACSM walking equation for a 75 kg walker on a treadmill). Tap the video to cycle RetroWDW → Full →
+  Minimal → Hidden.
+
 ## [0.15.3] - 2026-12-06
 ### Changed
 - Web, treadmill: incline now works like resistance. At the same belt speed a steeper incline plays the video faster,

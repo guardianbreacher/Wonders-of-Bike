@@ -83,9 +83,9 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                 new String[]{Prefs.PLAY_FOLLOW, Prefs.PLAY_ZONE, Prefs.PLAY_ZONE_FOLLOW},
                 new String[]{"Outdoor: speed follows pedaling", "Zone: plays only in range", "Zone + speed follows"});
         choice("On-screen display", "hud", prefs.hud(),
-                new String[]{"full", "min", "off"},
-                new String[]{"Full", "Minimal", "Hidden"});
-        content.addView(Ui.text(this, "Tap the video during a ride to switch between Full, Minimal and Hidden.", 14, Ui.MUTED, false));
+                new String[]{"retro", "full", "min", "off"},
+                new String[]{"RetroWDW", "Full", "Minimal", "Hidden"});
+        content.addView(Ui.text(this, "Tap the video during a ride to switch between RetroWDW, Full, Minimal and Hidden.", 14, Ui.MUTED, false));
         stepper("Zone: lowest cadence", "zoneMin", prefs.zoneMin(), 5, 20, 140, "%.0f rpm",
                 "With an \"Only in my zone\" setting, the video plays only between these cadences. Course segments with a cadence target use their own target instead.");
         stepper("Zone: highest cadence", "zoneMax", prefs.zoneMax(), 5, 40, 200, "%.0f rpm", null);
@@ -182,7 +182,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                         + "Peloton sensor service: " + (pelotonServiceInstalled() ? "installed" : "not found") + "\n"
                         + "Looks like Bike+: " + (PelotonBikeSource.looksLikeBikePlus() ? "yes" : "no") + "\n"
                         + "Video folder: " + (dir == null ? "unavailable" : dir.getAbsolutePath()) + "\n"
-                        + "Wonders of Exercise 0.15.3", 15, Ui.MUTED, false);
+                        + "Wonders of Cardio 0.16.0", 15, Ui.MUTED, false);
         diag.setTextIsSelectable(true);
         content.addView(diag);
     }

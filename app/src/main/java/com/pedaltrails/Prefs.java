@@ -60,7 +60,7 @@ public final class Prefs {
     public boolean fillScreen() { return b("fillScreen", true); }
 
     /** On-screen display during rides: full, min (default) or off. */
-    public String hud() { return s("hud", "min"); }
+    public String hud() { return s("hud", "retro"); }
     public String playMode() { return s("playMode", PLAY_FOLLOW); }
     /** Cadence zone used by the zone modes when a course segment sets no target. */
     public float zoneMin() { return f("zoneMin", 60f); }
