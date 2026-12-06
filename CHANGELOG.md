@@ -5,6 +5,24 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.14.0] - 2026-12-06
+### Changed
+- Renamed the app to **Wonders of Exercise** everywhere (it now covers bikes and treadmills): app name, web app,
+  APK `WondersOfExercise.apk`, preview `wonders-of-exercise-preview.html`, bundle, and the GitHub project and web link
+  https://guardianbreacher.github.io/Wonders-of-Exercise/. The shared video folder is now `/sdcard/WondersOfExercise/`;
+  the older `/sdcard/WondersOfBike/` and `/sdcard/PedalTrails/` are still read. The Android package stays
+  `com.pedaltrails`, so updates install over older versions.
+- Coaching is no longer a big pop-up over the video. It is a "Coach" tile in the metrics row (the section, the target
+  range with ▲/▼/✓, and what's next), green when you're on target and red when you're not. Cadence and resistance
+  tiles use the same green/red. Minimal tints its line the same way. Hidden shows only a small, short note at the
+  bottom when you drift off target for a couple of seconds, when a new section starts, and when you're back on target.
+- Web demo layout: a short summary, then **1. Workout options** (equipment, exercise style) and **2. Video options**
+  (video source with **Scenic ride mode** / **Video mode** side by side above the link and file fields, mode
+  settings, display). With no video of your own loaded, each mode loads its sample.
+### Added
+- Play/pause button on the video (Full: next to the scrub bar; Minimal: bottom-right corner; also under the video in
+  the web demo, and the K key). Pausing stops the video while you keep pedaling, and ride time keeps counting.
+
 ## [0.13.0] - 2026-12-06
 ### Added (web app)
 - Treadmill mode: video speed follows belt speed (walk at the filmed pace for 1×). Sources: Reality Runner

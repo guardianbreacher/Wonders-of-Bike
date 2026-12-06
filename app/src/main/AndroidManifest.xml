@@ -15,7 +15,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- Optional: read videos from /sdcard/WondersOfBike (or the older /sdcard/PedalTrails) as well as the app folder. -->
+    <!-- Optional: read videos from /sdcard/WondersOfExercise (or the older /sdcard/WondersOfBike and /sdcard/PedalTrails) as well as the app folder. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
@@ -43,7 +43,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- "Open with Wonders of Bike" for video files and video links -->
+            <!-- "Open with Wonders of Exercise" for video files and video links -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -61,7 +61,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="archive.org" android:pathPrefix="/details/" />
             </intent-filter>
-            <!-- "Share" a link or a video to Wonders of Bike -->
+            <!-- "Share" a link or a video to Wonders of Exercise -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

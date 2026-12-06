@@ -16,6 +16,7 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -75,7 +76,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
     // views
     private TextView courseText, segText, cueText, statusText, nextText, centerText, bannerText;
     private ProgressBar segProgress;
-    private Tile cadTile, resTile, powTile, hrTile, speedTile, timeTile, distTile;
+    private Tile coachTile, cadTile, resTile, powTile, hrTile, speedTile, timeTile, distTile;
     private HeartRateMonitor hrMonitor;
     private double hrSum, hrSamples;
     private LinearLayout manualPanel;
@@ -83,7 +84,10 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
     private FrameLayout summary;
     private View topBar, tilesRow, bottomBar;
     private TextView miniText;
-    private TextView coachText;
+    private TextView nudgeText;
+    private Button pauseBtn, pauseBtn2;
+    private boolean userPaused;
+    private long offZoneAt, nudgedAt;
     private SeekBar seekBar;
     private TextView seekLabel;
     private View seekRow;
@@ -196,7 +200,10 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         if (!m.isFresh(3000)) m = new Metrics(0, Float.NaN, Float.NaN, 0);
         float target = finished || buffering ? 0 : SpeedController.targetFor(m, prefs, segment());
         rate = speed.update(target, dt, prefs);
-        if (!finished) applyRate(rate);
+        if (!finished) {
+            if (userPaused) { stepping = false; if (playing) pausePlayer(); }
+            else applyRate(rate);
+        }
 
         Course.Segment seg = segment();
         if (prepared && hasPlayer()) {
@@ -263,9 +270,8 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         } else {
             loadVideo(s.video, startMs);
         }
-        if (course.segments.size() > 1 || s.cue.length() > 0) {
-            String head = s.label + (s.hasCadenceTarget() ? "  ·  " + range(s.cadMin, s.cadMax) + " rpm" : "");
-            showBanner(s.cue.length() > 0 ? head + "\n" + s.cue : head, 6000);
+        if (course.segments.size() > 1 && s.hasCadenceTarget()) {
+            nudge(s.label + "  ·  " + range(s.cadMin, s.cadMax) + " rpm", 0, 4000);
         }
     }
 
@@ -287,6 +293,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
     }
 
     private void startClass(int i) {
+        if (userPaused) setUserPaused(false);
         classChosen = true;
         course.classIndex = i;
         course.buildIntervals(durationMs / 1000.0);
@@ -334,7 +341,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         if (idx != segIndex) {
             segIndex = idx;
             Course.Segment g = segment();
-            if (g != null && course.segments.size() > 1) showBanner(g.label + (g.hasCadenceTarget() ? "  ·  " + range(g.cadMin, g.cadMax) + " rpm" : ""), 3000);
+            if (g != null && course.segments.size() > 1 && g.hasCadenceTarget()) nudge(g.label + "  ·  " + range(g.cadMin, g.cadMax) + " rpm", 0, 3000);
         }
     }
 
@@ -677,35 +684,37 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             if (SystemClock.elapsedRealtime() - seekTouchedAt > 800) seekBar.setProgress((int) (1000L * pos / durationMs));
             seekLabel.setText(Ui.clock(pos / 1000) + " / " + Ui.clock(durationMs / 1000));
         }
-        // coach
-        boolean coachOn = prepared && !finished && !"off".equals(hud) && zone != null;
+        // coach: a tile in the metrics row, green on target and red off it.
+        // Minimal tints its line; Hidden gets short nudges only when you drift off target.
+        boolean coachOn = prepared && !finished && zone != null;
+        int cst = 1;
         if (coachOn) {
-            String big, small; int bg;
             boolean gatedNow = SpeedController.gated(prefs);
             Course.Segment nx = segIndex + 1 < course.segments.size() ? course.segments.get(segIndex + 1) : null;
             double r = Math.max(gatedNow ? 1 : rate, 0.1);
             double left = seg != null && seg.endSec >= 0 ? (seg.endSec - (lastPosMs < 0 ? 0 : lastPosMs) / 1000.0) / r : -1;
-            if (cad < zone[0]) { bg = 0xE6D08A10; big = "▲ Faster: pedal " + range(zone[0], zone[1]) + " rpm";
-                small = "You're at " + Math.round(cad) + " rpm" + (gatedNow ? "  ·  the video waits for you" : ""); }
-            else if (cad > zone[1]) { bg = 0xE62F7FC4; big = "▼ Ease off: " + range(zone[0], zone[1]) + " rpm";
-                small = "You're at " + Math.round(cad) + " rpm" + (gatedNow ? "  ·  too fast pauses the video" : ""); }
-            else { bg = 0xD92F9E5B; big = "✓ Hold " + range(zone[0], zone[1]) + " rpm";
-                small = seg != null && course.segments.size() > 1 ? seg.label
-                        + (seg.hasResistanceTarget() ? "  ·  resistance " + range(seg.resMin, seg.resMax) : "") : "Perfect pace"; }
-            if (nx != null && left > 0 && left <= 10) {
-                small = "Get ready: " + nx.label + (nx.hasCadenceTarget() ? " " + range(nx.cadMin, nx.cadMax) + " rpm" : "") + " in " + (int) Math.ceil(left);
-            } else if (nx != null && bg == 0xD92F9E5B && left > 0) {
-                small += "  ·  next: " + nx.label + " in " + Ui.clock((long) left);
+            cst = judge(cad, zone[0], zone[1]);
+            String arrow = cst == -1 ? "▲ " : cst == 2 ? "▼ " : "✓ ";
+            coachTile.label.setText(seg != null && course.segments.size() > 1 ? seg.label.toUpperCase(Locale.US) : "ZONE");
+            coachTile.set(arrow + range(zone[0], zone[1]),
+                    nx != null && left > 0 ? nx.label + " in " + (left <= 10 ? (int) Math.ceil(left) + "s" : Ui.clock((long) left)) : "rpm", cst == 1 ? 1 : 3);
+            long now = SystemClock.elapsedRealtime();
+            if (cst != 1) {
+                if (offZoneAt == 0) offZoneAt = now;
+                if (now - offZoneAt > 2000 && (nudgedAt == 0 || now - nudgedAt > 20000) && !userPaused) {
+                    nudgedAt = now;
+                    nudge((cst == -1 ? "▲ Faster: " : "▼ Ease off: ") + range(zone[0], zone[1]) + " rpm", 3, 3500);
+                }
+            } else {
+                if (nudgedAt != 0 && offZoneAt != 0) nudge("✓ On target", 1, 1800);
+                offZoneAt = 0; nudgedAt = 0;
             }
-            coachText.setText(big + "\n" + small);
-            coachText.setBackground(Ui.rounded(bg, dp(30)));
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) coachText.getLayoutParams();
-            boolean minHud = "min".equals(hud);
-            int g = Gravity.CENTER_HORIZONTAL | (minHud ? Gravity.BOTTOM : Gravity.TOP);
-            if (lp.gravity != g) { lp.gravity = g; lp.topMargin = minHud ? 0 : dp(110); lp.bottomMargin = minHud ? dp(56) : 0; coachText.setLayoutParams(lp); }
+        } else {
+            offZoneAt = 0;
         }
-        coachText.setVisibility(coachOn ? View.VISIBLE : View.GONE);
-        String mini = Math.round(cad) + " rpm  ·  " + (rate <= 0 ? "0" : String.format(Locale.US, rate < 0.1f ? "%.2f" : "%.1f", rate)) + "×";
+        coachTile.view.setVisibility(coachOn && prefs.showMetric("coach") ? View.VISIBLE : View.GONE);
+        miniText.setBackground(Ui.rounded(!coachOn ? 0x55000000 : cst == 1 ? 0xB02F9E5B : 0xB8C0392B, dp(20)));
+        String mini = (coachOn ? (cst == -1 ? "▲ " : cst == 2 ? "▼ " : "✓ ") : "") + Math.round(cad) + " rpm  ·  " + (rate <= 0 ? "0" : String.format(Locale.US, rate < 0.1f ? "%.2f" : "%.1f", rate)) + "×";
         if (!Float.isNaN(m.resistance)) mini += "  ·  R " + Math.round(m.resistance);
         if (!Float.isNaN(hr)) mini += "  ·  HR " + Math.round(hr);
         if (zone != null) mini += "  ·  zone " + range(zone[0], zone[1]);
@@ -718,13 +727,14 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             centerText.setText("Finding the video...");
             centerText.setVisibility(View.VISIBLE);
         } else if (!prepared) {
-            centerText.setText("Loading trail...");
+            centerText.setText("Loading video...");
             centerText.setVisibility(View.VISIBLE);
         } else if (buffering) {
             centerText.setText("Buffering...");
             centerText.setVisibility(View.VISIBLE);
-        } else if (rate <= 0 && coachOn) {
-            centerText.setVisibility(View.GONE);
+        } else if (userPaused) {
+            centerText.setText("Paused");
+            centerText.setVisibility(View.VISIBLE);
         } else if (rate <= 0) {
             if (SpeedController.gated(prefs)) {
                 float[] z = SpeedController.zone(seg, prefs);
@@ -766,6 +776,30 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         bannerText.setVisibility(View.VISIBLE);
         handler.removeCallbacks(hideBanner);
         handler.postDelayed(hideBanner, ms);
+    }
+
+    private final Runnable hideNudge = new Runnable() {
+        @Override public void run() { nudgeText.setVisibility(View.GONE); }
+    };
+
+    /** Hidden display only: a small note at the bottom. state 1 = green, 3 = red, 0 = plain. */
+    private void nudge(String text, int state, long ms) {
+        if (!"off".equals(hud) || nudgeText == null) return;
+        nudgeText.setText(text);
+        nudgeText.setBackground(Ui.rounded(state == 1 ? 0xC02F9E5B : state == 3 ? 0xC8C0392B : 0xA0000000, dp(20)));
+        nudgeText.setVisibility(View.VISIBLE);
+        handler.removeCallbacks(hideNudge);
+        handler.postDelayed(hideNudge, ms);
+    }
+
+    /** Pause the video (a phone call, or while scrubbing) and keep pedaling. */
+    private void setUserPaused(boolean p) {
+        userPaused = p;
+        if (p && playing) pausePlayer();
+        stepping = false;
+        String t = p ? "▶" : "❚❚";
+        if (pauseBtn != null) pauseBtn.setText(t);
+        if (pauseBtn2 != null) pauseBtn2.setText(t);
     }
 
     private void showError(String msg) {
@@ -881,6 +915,13 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         LinearLayout sr = Ui.row(this);
         sr.setGravity(Gravity.CENTER_VERTICAL);
         seekLabel = Ui.text(this, "0:00", 14, 0xD0FFFFFF, false);
+        View.OnClickListener togglePause = new View.OnClickListener() {
+            @Override public void onClick(View v) { setUserPaused(!userPaused); }
+        };
+        pauseBtn = Ui.button(this, "❚❚", 0x88000000, togglePause);
+        pauseBtn.setTextSize(16);
+        pauseBtn.setPadding(dp(14), dp(4), dp(14), dp(4));
+        sr.addView(pauseBtn, Ui.wrap(this, 4));
         sr.addView(seekLabel, new LinearLayout.LayoutParams(dp(130), -2));
         seekBar = new SeekBar(this);
         seekBar.setMax(1000);
@@ -896,6 +937,9 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         bottom.addView(sr, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout tiles = Ui.row(this);
+        coachTile = addTile(tiles, "ZONE");
+        ((LinearLayout.LayoutParams) coachTile.view.getLayoutParams()).weight = 2;
+        coachTile.view.setVisibility(View.GONE);
         cadTile = addTile(tiles, "CADENCE");
         resTile = addTile(tiles, "RESISTANCE");
         powTile = addTile(tiles, "OUTPUT");
@@ -919,14 +963,20 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         mlp.setMargins(dp(14), 0, 0, dp(12));
         root.addView(miniText, mlp);
 
-        // ---- coach: spin-class style cadence instructions
-        coachText = Ui.text(this, "", 26, Color.WHITE, true);
-        coachText.setGravity(Gravity.CENTER);
-        coachText.setPadding(dp(26), dp(10), dp(26), dp(10));
-        coachText.setVisibility(View.GONE);
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-        clp.topMargin = dp(110);
-        root.addView(coachText, clp);
+        // ---- Hidden display: small, short nudges at the bottom
+        nudgeText = Ui.text(this, "", 15, Color.WHITE, true);
+        nudgeText.setPadding(dp(14), dp(4), dp(14), dp(4));
+        nudgeText.setVisibility(View.GONE);
+        FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        nlp.bottomMargin = dp(14);
+        root.addView(nudgeText, nlp);
+        // ---- Minimal display: a small pause button in the corner
+        pauseBtn2 = Ui.button(this, "❚❚", 0x77000000, togglePause);
+        pauseBtn2.setTextSize(15);
+        pauseBtn2.setPadding(dp(14), dp(2), dp(14), dp(2));
+        FrameLayout.LayoutParams pblp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+        pblp.setMargins(0, 0, dp(14), dp(10));
+        root.addView(pauseBtn2, pblp);
 
         // Tap the video to cycle Full -> Minimal -> Hidden. A clear layer on top
         // catches taps even when the YouTube player is showing.
@@ -973,6 +1023,8 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         bottomBar.setBackground(full ? new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{0x99000000, 0x00000000}) : null);
         miniText.setVisibility("min".equals(hud) ? View.VISIBLE : View.GONE);
+        if (pauseBtn2 != null) pauseBtn2.setVisibility("min".equals(hud) ? View.VISIBLE : View.GONE);
+        if (!off && nudgeText != null) nudgeText.setVisibility(View.GONE);
         // On-screen pedaling buttons stay unless the display is fully hidden.
         bottomBar.setVisibility(off ? View.GONE : View.VISIBLE);
         if (off) bannerText.setVisibility(View.GONE);
@@ -1009,7 +1061,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
 
     private class Tile {
         final LinearLayout view;
-        final TextView value, sub;
+        final TextView label, value, sub;
         final GradientDrawable bg;
 
         Tile(String label) {
@@ -1018,7 +1070,8 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
             view.setPadding(dp(8), dp(8), dp(8), dp(10));
             bg = Ui.rounded(0x55000000, dp(12));
             view.setBackground(bg);
-            view.addView(Ui.text(RideActivity.this, label, 13, Ui.MUTED, true));
+            this.label = Ui.text(RideActivity.this, label, 13, Ui.MUTED, true);
+            view.addView(this.label);
             value = Ui.text(RideActivity.this, "--", 30, Color.WHITE, true);
             sub = Ui.text(RideActivity.this, "", 14, Ui.MUTED, false);
             view.addView(value);
@@ -1028,7 +1081,8 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         void set(String v, String s, int state) {
             value.setText(v);
             sub.setText(state == -1 ? s + "  ↑" : state == 2 ? s + "  ↓" : s);
-            int c = state == 1 ? 0x991E7A46 : state == -1 ? 0x999A6A00 : state == 2 ? 0x991F5C99 : 0x55000000;
+            // green on target, red off it (above or below)
+            int c = state == 1 ? 0xB02F9E5B : state == -1 || state == 2 || state == 3 ? 0xB8C0392B : 0x55000000;
             bg.setColor(c);
         }
     }
@@ -1037,7 +1091,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         summary.removeAllViews();
         LinearLayout col = Ui.column(this);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.addView(Ui.text(this, completed ? (course.classCount > 1 ? "Class " + (course.classIndex + 1) + " complete!" : "Trail complete!") : "Ride ended", 40, Color.WHITE, true));
+        col.addView(Ui.text(this, completed ? (course.classCount > 1 ? "Class " + (course.classIndex + 1) + " complete!" : "Ride complete!") : "Ride ended", 40, Color.WHITE, true));
         col.addView(Ui.text(this, course.name, 20, Ui.MUTED, false));
         String units = prefs.metric() ? "km" : "miles";
         StringBuilder sb = new StringBuilder();

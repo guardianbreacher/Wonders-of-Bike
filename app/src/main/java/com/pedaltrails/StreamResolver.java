@@ -171,7 +171,7 @@ public final class StreamResolver {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(10000);
         c.setReadTimeout(15000);
-        c.setRequestProperty("User-Agent", "WondersOfBike/0.6 (Android)");
+        c.setRequestProperty("User-Agent", "WondersOfExercise/0.6 (Android)");
         if (accept != null) c.setRequestProperty("Accept", accept);
         try {
             int code = c.getResponseCode();

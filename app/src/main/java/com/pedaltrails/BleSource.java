@@ -441,7 +441,7 @@ public class BleSource implements MetricSource {
                     if (m == ECHELON_LOCKED) {
                         running = false;
                         listener.onFailed("This Echelon bike has Echelon's 2025 firmware lock, which stops it sharing "
-                                + "pedaling data with any app but Echelon's. Wonders of Bike can't read it. "
+                                + "pedaling data with any app but Echelon's. Wonders of Exercise can't read it. "
                                 + "A clip-on Bluetooth cadence sensor works instead.");
                     } else if (m != null) listener.onMetrics(m);
                 }

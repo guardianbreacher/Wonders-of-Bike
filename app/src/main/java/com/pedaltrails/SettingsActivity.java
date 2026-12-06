@@ -98,6 +98,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
         content.addView(Ui.text(this, "Pick Zone ride above to make interval classes work like a spin class: the video plays only while you hold each section's cadence, with on-screen cues.", 14, Ui.MUTED, false));
 
         section("Full display shows");
+        toggle("Coach (interval classes)", "show_coach", prefs.showMetric("coach"));
         toggle("Cadence", "show_cad", prefs.showMetric("cad"));
         toggle("Resistance", "show_res", prefs.showMetric("res"));
         toggle("Output", "show_pow", prefs.showMetric("pow"));
@@ -181,7 +182,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                         + "Peloton sensor service: " + (pelotonServiceInstalled() ? "installed" : "not found") + "\n"
                         + "Looks like Bike+: " + (PelotonBikeSource.looksLikeBikePlus() ? "yes" : "no") + "\n"
                         + "Video folder: " + (dir == null ? "unavailable" : dir.getAbsolutePath()) + "\n"
-                        + "Wonders of Bike 0.13.0", 15, Ui.MUTED, false);
+                        + "Wonders of Exercise 0.14.0", 15, Ui.MUTED, false);
         diag.setTextIsSelectable(true);
         content.addView(diag);
     }
