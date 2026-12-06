@@ -5,6 +5,13 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.8.0] - 2026-12-06
+### Changed
+- Web app: the Full display is now a compact strip along the bottom of the video instead of covering most of it.
+  On phones the labels shorten (RPM, RES, WATTS, HR...).
+### Added
+- Web app: a resistance slider under the cadence slider, with a Clear button (used when the bike can't send resistance).
+
 ## [0.7.2] - 2026-12-05
 ### Added
 - The web app is live at https://guardianbreacher.github.io/Wonders-of-Bike/ (GitHub Pages).
