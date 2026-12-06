@@ -5,6 +5,11 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.15.2] - 2026-12-06
+### Added
+- Web, treadmill mode: an **Incline** slider (0–15%) under the belt-speed slider. It shows in the Incline tile;
+  a Bluetooth treadmill's own incline takes over when connected. Video speed still follows belt speed only.
+
 ## [0.15.1] - 2026-12-06
 ### Changed
 - Web: the play/pause and speaker buttons on the video are now round orange buttons with white icons, to match the logo.
