@@ -5,6 +5,18 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.10.0] - 2026-12-06
+### Added (web app)
+- Interval classes with Easy / Medium / Hard intensity, fitted to the length of the video.
+- Class length: long videos split into Class 1, Class 2... (video time), or ride the whole video; Free ride is still there.
+- Zone rides in a class work like a spin class: an on-screen coach says faster / ease off / hold,
+  shows the resistance target and counts down to the next section.
+- A video position slider, in the panel and in the Full display, to skip intros or rewind.
+- Show or hide each metric in the Full display (ride time included); the strip resizes to fit.
+- The sample link is now a scenic YouTube ride.
+### Not yet
+- The Android (Peloton) app doesn't have classes, the coach or the scrub slider yet.
+
 ## [0.9.0] - 2026-12-06
 ### Added
 - A small volume slider in the Full display, in the web app and the Android app (replaces the Vol −/+ buttons).
