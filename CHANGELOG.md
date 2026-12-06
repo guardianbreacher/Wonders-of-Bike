@@ -5,6 +5,13 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.15.3] - 2026-12-06
+### Changed
+- Web, treadmill: incline now works like resistance. At the same belt speed a steeper incline plays the video faster,
+  using the effort-equivalent flat pace from the ACSM walking equation (pace × (1 + 18 × grade)): at 3 mph,
+  3% ≈ 1.5×, 5% ≈ 1.9×, 8% ≈ 2.4×.
+- Web: Scenic ride's top speed defaults to 3× (was 2×). YouTube itself tops out at 2×.
+
 ## [0.15.2] - 2026-12-06
 ### Added
 - Web, treadmill mode: an **Incline** slider (0–15%) under the belt-speed slider. It shows in the Incline tile;
