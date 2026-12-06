@@ -87,6 +87,17 @@ label{color:var(--muted);font-size:15px}
 @media(max-width:900px){.panels{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.top{padding:8px 10px}.small{display:none}.tile span{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
+/* Full display = a compact strip along the bottom, so the trail stays visible */
+.stage[data-hud=full] .top{padding:8px 12px 16px;background:linear-gradient(#0008,#0000)}
+.stage[data-hud=full] .seg{font-size:clamp(16px,2.2vw,24px)}
+.stage[data-hud=full] .bottom{padding:12px 6px 5px;background:linear-gradient(#0000,#0009 40%)}
+.stage[data-hud=full] .bar{height:4px;margin:0 2px 5px}
+.stage[data-hud=full] .tiles{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.stage[data-hud=full] .tile{padding:1px 2px 2px;border-radius:6px;line-height:1.1}
+.stage[data-hud=full] .tile span{display:block;font-size:10px;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}
+.stage[data-hud=full] .tile b{font-size:clamp(15px,2.1vw,26px)}
+@media(max-width:700px){.stage[data-hud=full] .tile span:last-child{display:none}.stage[data-hud=full] .tile span{font-size:8.5px}.stage[data-hud=full] .tile b{font-size:15px}.stage[data-hud=full] .tiles{gap:2px}}
+.resrow{display:flex;align-items:center;gap:10px}.resrow input[type=range]{flex:1 1 auto;width:auto;min-width:0}.resrow output{min-width:3.2em;text-align:right;font:700 22px "Barlow Condensed"}
 </style>
 </head>
 <body>
@@ -149,8 +160,9 @@ label{color:var(--muted);font-size:15px}
       <button class="pedal" id="tap">Tap to pedal (or Space)</button>
       <div class="row" style="justify-content:space-between"><span class="big" id="cadBig">0 rpm</span><span><button data-c="-10">−10</button> <button data-c="10">+10</button> <button data-c="0">Stop</button></span></div>
       <input type="range" id="slider" min="0" max="130" value="0" aria-label="Cadence">
+      <label for="resIn">Resistance (used when your bike can't send it)</label>
+      <div class="resrow"><input type="range" id="resIn" min="0" max="100" value="0" aria-label="Resistance"><output id="resOut">--</output><button id="resClr">Clear</button></div>
       <div class="row"><button data-c="60">Easy 60</button><button data-c="75">Cruise 75</button><button data-c="95">Fast 95</button><button id="ble" hidden>Bluetooth bike or sensor</button><button id="hrb" hidden>Heart rate monitor</button></div>
-      <div class="row"><label for="resIn">Resistance (if your bike can't send it)</label><input type="number" id="resIn" min="0" max="100" placeholder="--" aria-label="Resistance"></div>
       <p class="note" id="btNote" hidden>This browser can't use Bluetooth sensors (Safari, Firefox and every iPhone browser except Bluefy). Use the slider or tap to pedal, or open the app in Chrome or Edge.</p>
       <p class="note">The slider holds a steady cadence. Tapping overrides it, and the trail stops about two seconds after you stop tapping.</p>
     </section>
@@ -376,7 +388,13 @@ async function connectHr(){
   }catch(e){msg('Heart rate: '+e.message)}
 }
 function heartRate(){const n=performance.now();if(S.hr&&n-S.hrAt<5000)return S.hr;if(S.bikeHr&&n-S.bikeHrAt<5000)return S.bikeHr;return NaN}
-function resistance(){if(S.res!=null&&performance.now()-S.resAt<5000)return S.res;const r=parseFloat($('resIn').value);return isNaN(r)?NaN:r}
+function resistance(){if(S.res!=null&&performance.now()-S.resAt<5000)return S.res;return S.resManual?+$('resIn').value:NaN}
+// Short tile labels when the bottom strip is narrow (phones)
+const TL=[['CADENCE','RPM'],['RESISTANCE','RES'],['OUTPUT','WATTS'],['HEART RATE','HR'],['SPEED','SPEED'],['TIME','TIME'],['DISTANCE','DIST'],['ON TARGET','TARGET']];
+function fitLabels(){const short=stage.clientWidth<700;document.querySelectorAll('.tiles .tile').forEach((t,i)=>{const sp=t.querySelector('span');if(sp&&TL[i])sp.textContent=TL[i][short?1:0]})}
+addEventListener('resize',fitLabels);fitLabels();
+$('resIn').addEventListener('input',e=>{S.resManual=true;$('resOut').textContent=e.target.value+'%'});
+$('resClr').addEventListener('click',()=>{S.resManual=false;$('resIn').value=0;$('resOut').textContent='--'});
 const ECH='0bf669f1-45f2-11e7-9598-0800200c9a66',echId=n=>'0bf669f'+n+'-45f2-11e7-9598-0800200c9a66';
 const echFrame=(cmd,...d)=>{const f=[0xf0,cmd,d.length,...d];f.push(f.reduce((a,b)=>a+b,0)&255);return new Uint8Array(f)};
 function bikeCad(c){S.bleCad=c;S.bleAt=performance.now()}
