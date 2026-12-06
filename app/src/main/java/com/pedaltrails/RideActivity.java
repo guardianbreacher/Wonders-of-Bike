@@ -225,9 +225,17 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         if (!started && rate > 0) started = true;
         if (started && !finished) {
             rideSec += dt;
-            // calories, estimated: about 1 kcal per kJ of work (the usual bike-computer rule)
+            // calories, estimated. With a heart rate: Keytel et al. 2005 (heart rate, age, weight, sex).
+            // Without one: about 1 kcal per kJ of work (the usual bike-computer rule).
             float wNow = SpeedController.watts(m);
-            if (wNow > 0) kcal += wNow * dt / 1000.0;
+            float hrK = heartRate(m);
+            if (cad > 0 && !Float.isNaN(hrK) && hrK > 60) {
+                double kg = prefs.riderWeightLb() * 0.4536, age = prefs.riderAge();
+                double perMin = "f".equals(prefs.riderSex())
+                        ? (-20.4022 + 0.4472 * hrK - 0.1263 * kg + 0.074 * age) / 4.184
+                        : (-55.0969 + 0.6309 * hrK + 0.1988 * kg + 0.2017 * age) / 4.184;
+                if (perMin > 0) kcal += perMin * dt / 60.0;
+            } else if (wNow > 0) kcal += wNow * dt / 1000.0;
             if (rate > 0) movingSec += dt;
             if (cad > 0) { cadSum += cad * dt; cadSamples += dt; }
             if (!Float.isNaN(m.power) && m.power > 0) { powSum += m.power * dt; powSamples += dt; }

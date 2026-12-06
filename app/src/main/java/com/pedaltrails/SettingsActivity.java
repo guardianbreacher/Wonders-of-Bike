@@ -90,6 +90,11 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                 "With an \"Only in my zone\" setting, the video plays only between these cadences. Course segments with a cadence target use their own target instead.");
         stepper("Zone: highest cadence", "zoneMax", prefs.zoneMax(), 5, 40, 200, "%.0f rpm", null);
 
+        section("You (for calories)");
+        stepper("Age", "riderAge", prefs.riderAge(), 1, 10, 99, "%.0f", null);
+        stepper("Weight", "riderWeightLb", prefs.riderWeightLb(), 5, 60, 500, "%.0f lb", null);
+        choice("Sex", "riderSex", prefs.riderSex(), new String[]{"m", "f"}, new String[]{"Man", "Woman"});
+        content.addView(Ui.text(this, "Defaults are an average U.S. man (199 lb, CDC; age 39, the U.S. median). With a heart-rate monitor, calories use your heart rate, age, weight and sex; without one, the work you do on the bike.", 14, Ui.MUTED, false));
         section("Workouts");
         choice("Interval intensity", "level", prefs.level(),
                 new String[]{"easy", "medium", "hard"}, new String[]{"Easy", "Medium", "Hard"});
@@ -182,7 +187,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                         + "Peloton sensor service: " + (pelotonServiceInstalled() ? "installed" : "not found") + "\n"
                         + "Looks like Bike+: " + (PelotonBikeSource.looksLikeBikePlus() ? "yes" : "no") + "\n"
                         + "Video folder: " + (dir == null ? "unavailable" : dir.getAbsolutePath()) + "\n"
-                        + "Wonders of Cardio 0.16.1", 15, Ui.MUTED, false);
+                        + "Wonders of Cardio 0.16.2", 15, Ui.MUTED, false);
         diag.setTextIsSelectable(true);
         content.addView(diag);
     }

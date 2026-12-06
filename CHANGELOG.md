@@ -5,6 +5,15 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.16.2] - 2026-12-06
+### Added
+- Age, weight and sex for calories (web: "You (for calories)" in Workout options; Android: Settings). Defaults are an
+  average U.S. man: 199 lb (CDC FastStats, NHANES Aug 2021–Aug 2023) and age 39 (Census: U.S. median age 39.4 in 2025;
+  the Census page gives no men-only figure).
+### Changed
+- Calories: with a heart-rate monitor, the Keytel et al. (2005) formula (heart rate, age, weight, sex). Without one,
+  a bike uses the work done (about 1 kcal per kJ) and a treadmill uses the ACSM walking equation with your weight.
+
 ## [0.16.1] - 2026-12-06
 ### Fixed
 - Web: the Start ride button's play symbol was drawn by iPhone as a grey emoji box. It is now a plain white triangle.

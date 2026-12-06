@@ -64,6 +64,10 @@ public final class Prefs {
     public String playMode() { return s("playMode", PLAY_FOLLOW); }
     /** Cadence zone used by the zone modes when a course segment sets no target. */
     public float zoneMin() { return f("zoneMin", 60f); }
+    /** Rider, for calories. Defaults: an average U.S. man (CDC: 199 lb; U.S. median age 39). */
+    public float riderAge() { return f("riderAge", 39f); }
+    public float riderWeightLb() { return f("riderWeightLb", 199f); }
+    public String riderSex() { return s("riderSex", "m"); }
     public float zoneMax() { return f("zoneMax", 110f); }
 
     /** Saved online videos, as a JSON array of {"title","url"}. */
