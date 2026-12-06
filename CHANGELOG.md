@@ -5,6 +5,18 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.12.0] - 2026-12-06
+### Changed
+- Video speed now follows **power (watts)** by default, so resistance counts, using road physics
+  (rolling resistance plus air drag) like a bike game. Bikes that report watts are used directly; otherwise
+  watts are estimated from cadence and resistance (a rough Peloton-like curve, marked "est.").
+  "Cadence only" is still available. Very slow pedaling still fades into frame-by-frame.
+- Web app: cadence and resistance sliders sit right under the video, with live watts and video speed,
+  so phones don't need to scroll. Smaller header on phones.
+### Added
+- Two samples: a scenic ride (speed follows your effort) and a movie at normal speed
+  (The General, 1926, from archive.org; plays at 1× while you pedal in your zone).
+
 ## [0.11.0] - 2026-12-06
 ### Added (Android / Peloton app)
 - The 0.10 web features: Easy / Medium / Hard interval classes fitted to the video, class length with a

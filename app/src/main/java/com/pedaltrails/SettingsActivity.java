@@ -76,8 +76,8 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                 new String[]{Prefs.MODEL_AUTO, Prefs.MODEL_V1, Prefs.MODEL_V2},
                 new String[]{"Detect", "Original Bike", "Bike+"});
         choice("Speed follows", "drive", prefs.drive(),
-                new String[]{Prefs.DRIVE_CADENCE, Prefs.DRIVE_POWER},
-                new String[]{"Cadence (legs)", "Power (watts)"});
+                new String[]{Prefs.DRIVE_POWER, Prefs.DRIVE_CADENCE},
+                new String[]{"Power (watts)", "Cadence only"});
 
         choice("Ride style", "playMode", prefs.playMode(),
                 new String[]{Prefs.PLAY_FOLLOW, Prefs.PLAY_ZONE, Prefs.PLAY_ZONE_FOLLOW},
@@ -110,7 +110,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
         stepper("Speed link: normal speed at", "refCadence", prefs.refCadence(), 5, 30, 130, "%.0f rpm",
                 "Pedal at this cadence and the video plays at the speed you filmed it.");
         stepper("Power for normal speed", "refPower", prefs.refPower(), 10, 30, 400, "%.0f W",
-                "Used when speed follows power.");
+                "Used when speed follows power. Bikes that don't report watts get an estimate from cadence and resistance.");
         stepper("Stop below", "stopCadence", prefs.stopCadence(), 1, 0, 60, "%.0f rpm",
                 "Slower than this counts as stopped, and the trail coasts to a halt.");
         toggle("Very slow pedaling steps frame by frame", "frameStep", prefs.frameStep());
@@ -181,7 +181,7 @@ public class SettingsActivity extends Activity implements MetricSource.Listener 
                         + "Peloton sensor service: " + (pelotonServiceInstalled() ? "installed" : "not found") + "\n"
                         + "Looks like Bike+: " + (PelotonBikeSource.looksLikeBikePlus() ? "yes" : "no") + "\n"
                         + "Video folder: " + (dir == null ? "unavailable" : dir.getAbsolutePath()) + "\n"
-                        + "Wonders of Bike 0.11.0", 15, Ui.MUTED, false);
+                        + "Wonders of Bike 0.12.0", 15, Ui.MUTED, false);
         diag.setTextIsSelectable(true);
         content.addView(diag);
     }

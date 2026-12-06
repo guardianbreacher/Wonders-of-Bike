@@ -39,16 +39,41 @@ public class SpeedController {
     /** Target speed (1.0 = filmed walking pace) for these metrics. */
     public static float targetFor(Metrics m, Prefs p) {
         float speed;
-        if (Prefs.DRIVE_POWER.equals(p.drive()) && !Float.isNaN(m.power)) {
-            // On a real bike, speed grows roughly with the cube root of power.
-            if (m.power < 5 || cadenceStopped(m, p)) return 0;
-            speed = (float) Math.cbrt(m.power / Math.max(10f, p.refPower()));
+        if (Prefs.DRIVE_POWER.equals(p.drive())) {
+            float c = Float.isNaN(m.cadence) ? 0 : m.cadence;
+            float w = watts(m);
+            if (w < 2 || c < p.stopCadence()) return 0;
+            // Road physics (rolling resistance + air drag), like a bike game: video speed is the road speed
+            // at these watts compared with the road speed at the "normal speed" watts.
+            speed = (float) (roadSpeed(w) / Math.max(0.1, roadSpeed(Math.max(10f, p.refPower()))));
+            speed *= Math.min(1f, c / 25f);   // very slow legs fade toward frame-by-frame
         } else {
             float c = Float.isNaN(m.cadence) ? 0 : m.cadence;
             if (c < p.stopCadence()) return 0;
             speed = c / Math.max(10f, p.refCadence());
         }
         return Math.min(speed, p.maxSpeed());
+    }
+
+    /** Watts from the bike, or ESTIMATED from cadence and resistance (rough, Peloton-like curve). */
+    public static float watts(Metrics m) {
+        if (!Float.isNaN(m.power)) return m.power;
+        return estimatePower(Float.isNaN(m.cadence) ? 0 : m.cadence, m.resistance);
+    }
+
+    /** About 120 W at 80 rpm and resistance 40. Peloton's own formula is unpublished. */
+    public static float estimatePower(float cad, float res) {
+        if (cad <= 0) return 0;
+        float r = Float.isNaN(res) ? 35 : res;
+        return (float) (cad * 0.425 * Math.exp(0.0315 * r));
+    }
+
+    /** Flat-road speed (m/s) for an 85 kg rider and bike: 0.004 rolling, CdA 0.32. */
+    static double roadSpeed(double watts) {
+        if (watts <= 0) return 0;
+        double lo = 0, hi = 40;
+        for (int k = 0; k < 40; k++) { double v = (lo + hi) / 2; if (3.335 * v + 0.196 * v * v * v < watts) lo = v; else hi = v; }
+        return lo;
     }
 
     private static boolean cadenceStopped(Metrics m, Prefs p) {

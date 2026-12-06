@@ -37,7 +37,7 @@ public final class Prefs {
 
     public String source() { return s("source", SRC_AUTO); }
     public String pelotonModel() { return s("pelotonModel", MODEL_AUTO); }
-    public String drive() { return s("drive", DRIVE_CADENCE); }
+    public String drive() { return s("drive", DRIVE_POWER); }
 
     /** Cadence that plays the video at normal (1x) speed. */
     public float refCadence() { return f("refCadence", 75f); }

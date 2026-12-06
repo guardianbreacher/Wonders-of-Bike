@@ -115,6 +115,12 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
 .scrub{display:none;pointer-events:auto;align-items:center;gap:8px;margin:0 2px 5px;color:#fff;font-size:12px;font-variant-numeric:tabular-nums}
 .scrub input[type=range]{flex:1;min-height:22px;accent-color:#f3c33a}
 .stage[data-hud=full] .scrub{display:flex}
+.quick{margin:10px max(2vw,10px) 0;padding:8px 14px}
+.qrow{display:flex;align-items:center;gap:10px}.qrow label{min-width:6.5em;color:var(--ink);font-weight:600}
+.qrow input[type=range]{flex:1 1 auto;width:auto;min-width:0;min-height:36px}
+.qrow .big{min-width:3.4em;text-align:right;font-size:26px}
+.qinfo{justify-content:space-between;color:var(--muted);font-size:15px;flex-wrap:wrap}.qbtns{display:flex;gap:4px}.qbtns button{padding:4px 10px}
+@media(max-width:600px){header p{display:none}header{padding:10px 14px}h1{font-size:26px}.qrow label{min-width:5.2em;font-size:14px}}
 .resrow{display:flex;align-items:center;gap:10px}.resrow input[type=range]{flex:1 1 auto;width:auto;min-width:0}.resrow output{min-width:3.2em;text-align:right;font:700 22px "Barlow Condensed"}
 </style>
 </head>
@@ -149,7 +155,7 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
         <div class="tiles">
           <div class="tile" id="tCad" data-m="cad"><span>CADENCE</span><b id="vCad">0</b><span id="sCad">rpm</span></div>
           <div class="tile" id="tRes" data-m="res"><span>RESISTANCE</span><b id="vRes">--</b><span id="sRes">%</span></div>
-          <div class="tile" data-m="pow"><span>OUTPUT</span><b id="vPow">--</b><span>watts</span></div>
+          <div class="tile" data-m="pow"><span>OUTPUT</span><b id="vPow">--</b><span id="sPow">watts</span></div>
           <div class="tile" data-m="hr"><span>HEART RATE</span><b id="vHr">--</b><span>bpm</span></div>
           <div class="tile" data-m="spd"><span>SPEED</span><b id="vSpd">0×</b><span id="sSpd">trail pace</span></div>
           <div class="tile" data-m="time"><span>TIME</span><b id="vTime">0:00</b><span>ride time</span></div>
@@ -164,12 +170,18 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
     <div class="mini" id="mini"></div>
   </div>
 
+  <section class="panel quick" aria-label="Pedaling controls">
+    <div class="qrow"><label for="slider">Cadence</label><input type="range" id="slider" min="0" max="130" value="0" aria-label="Cadence"><span class="big" id="cadBig">0 rpm</span></div>
+    <div class="qrow"><label for="resIn">Resistance</label><input type="range" id="resIn" min="0" max="100" value="35" aria-label="Resistance"><output id="resOut" class="big">35%</output><button id="resClr" title="Use the bike's resistance, or none">Clear</button></div>
+    <div class="qrow qinfo"><span id="qWatts">Output -- W</span><span id="qSpeed">Video 0×</span><span class="qbtns"><button data-c="-10">−10</button><button data-c="10">+10</button><button data-c="0">Stop</button></span></div>
+  </section>
+
   <div class="panels">
     <section class="panel">
       <h2>1. Trail video</h2>
       <div class="drop" id="drop">Drop a video file here, or <button id="pick">choose a file</button><input type="file" id="file" accept="video/*" hidden></div>
       <div class="row"><input type="text" id="url" value="https://youtu.be/MicKmYJzKmc" placeholder="archive.org, YouTube, Plex or .mp4 link" aria-label="Video link"><button id="go">Open link</button></div>
-      <div class="row"><button id="sample">&#9654; Ride the sample scenic ride</button></div>
+      <div class="row"><button id="sample" data-url="https://youtu.be/MicKmYJzKmc">&#9654; Scenic ride<small style="display:block;font-size:12px;opacity:.8">speed follows your effort</small></button><button id="sample2" data-url="https://archive.org/details/the-general-keaton-and-bruckman-1926-high-quality-1080p-t-o-p-swu-fc">&#9654; Movie at normal speed<small style="display:block;font-size:12px;opacity:.8">The General (1926), plays while you pedal in your zone</small></button></div>
       <p class="note" id="viewerNote">Inside Claude's file preview, only video files from your device can play: it blocks videos from other websites. Links (archive.org, YouTube, Plex, .mp4) work in the hosted app at <a href="https://guardianbreacher.github.io/Wonders-of-Bike/" target="_blank" rel="noopener">guardianbreacher.github.io/Wonders-of-Bike</a>, or when you open wonders-of-bike-preview.html in Chrome or Edge on a computer.</p>
       <div class="row"><button id="install" hidden>Install as an app</button></div>
       <h3 class="sub">Your workout</h3>
@@ -190,10 +202,6 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
     <section class="panel">
       <h2>2. Pedal</h2>
       <button class="pedal" id="tap">Tap to pedal (or Space)</button>
-      <div class="row" style="justify-content:space-between"><span class="big" id="cadBig">0 rpm</span><span><button data-c="-10">−10</button> <button data-c="10">+10</button> <button data-c="0">Stop</button></span></div>
-      <input type="range" id="slider" min="0" max="130" value="0" aria-label="Cadence">
-      <label for="resIn">Resistance (used when your bike can't send it)</label>
-      <div class="resrow"><input type="range" id="resIn" min="0" max="100" value="0" aria-label="Resistance"><output id="resOut">--</output><button id="resClr">Clear</button></div>
       <div class="row"><button data-c="60">Easy 60</button><button data-c="75">Cruise 75</button><button data-c="95">Fast 95</button><button id="ble" hidden>Bluetooth bike or sensor</button><button id="hrb" hidden>Heart rate monitor</button></div>
       <p class="note" id="btNote" hidden>This browser can't use Bluetooth sensors (Safari, Firefox and every iPhone browser except Bluefy). Use the slider or tap to pedal, or open the app in Chrome or Edge.</p>
       <p class="note">The slider holds a steady cadence. Tapping overrides it, and the trail stops about two seconds after you stop tapping.</p>
@@ -206,8 +214,14 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
       </div>
       <select id="mode" hidden><option value="follow">follow</option><option value="zone">zone</option><option value="zonefollow">zonefollow</option></select>
       <div id="followOpts">
-        <label for="ref" style="display:block;margin-top:10px">Speed link: normal speed at <b id="refOut">75</b> rpm</label>
-        <input type="range" id="ref" min="40" max="110" step="5" value="75">
+        <div class="seg2" role="group" aria-label="Speed follows" style="margin-top:10px">
+          <button data-drive="power">Power (watts)<small>Cadence and resistance together, like a real bike</small></button>
+          <button data-drive="cadence">Cadence only<small>Faster legs, faster video</small></button>
+        </div>
+        <div id="powOpts"><label for="pref" style="display:block;margin-top:10px">Normal speed at <b id="prefOut">120</b> watts</label>
+        <input type="range" id="pref" min="50" max="300" step="10" value="120"></div>
+        <div id="cadOpts"><label for="ref" style="display:block;margin-top:10px">Speed link: normal speed at <b id="refOut">75</b> rpm</label>
+        <input type="range" id="ref" min="40" max="110" step="5" value="75"></div>
         <p class="note" id="refEx"></p>
         <div class="row"><label for="max">Top speed</label><input type="number" id="max" value="2" step="0.25" min="1" max="4"> ×</div>
         <label class="row"><input type="checkbox" id="step" checked> Very slow pedaling steps frame by frame</label>
@@ -235,13 +249,13 @@ const $=id=>document.getElementById(id);
 const vid=$('vid'),stage=$('stage');
 const S={cad:0,taps:[],lastTap:0,bleCad:null,bleAt:0,power:NaN,cur:0,rate:0,course:null,seg:0,loaded:false,started:false,ride:0,dist:0,lastT:-1,tgt:0,inT:0,title:'',last:performance.now()};
 const num=(id,d)=>{const v=parseFloat($(id).value);return isNaN(v)?d:v};
-const cfg=()=>({mode:$('mode').value,zmin:num('zmin',60),zmax:num('zmax',110),ref:num('ref',75),max:num('max',2),stop:3,up:.8,down:2,mph:3,step:$('step').checked});
+const cfg=()=>({drive:S.drive,pref:num('pref',120),mode:$('mode').value,zmin:num('zmin',60),zmax:num('zmax',110),ref:num('ref',75),max:num('max',2),stop:3,up:.8,down:2,mph:3,step:$('step').checked});
 let saved={};try{saved=JSON.parse(localStorage.getItem('pt-cfg2')||'{}')}catch(e){}
-for(const k of['mode','zmin','zmax','ref','max','vol','clen'])if(saved[k]!=null)$(k).value=saved[k];
+for(const k of['mode','zmin','zmax','ref','max','vol','clen','pref'])if(saved[k]!=null)$(k).value=saved[k];
 if(saved.step===false)$('step').checked=false;
-S.hud=saved.hud||'min';S.sound=saved.sound!==false;S.wk=saved.wk||'free';S.int=saved.int||'medium';S.hide=Array.isArray(saved.hide)?saved.hide:[];S.cls=0;
-function save(){try{const o={hud:S.hud,sound:S.sound,step:$('step').checked,wk:S.wk,int:S.int,hide:S.hide};for(const j of['mode','zmin','zmax','ref','max','vol','clen'])o[j]=$(j).value;localStorage.setItem('pt-cfg2',JSON.stringify(o))}catch(e){}}
-for(const k of['zmin','zmax','ref','max'])$(k).addEventListener('input',()=>{save();syncUi()});
+S.resManual=true;S.hud=saved.hud||'min';S.sound=saved.sound!==false;S.wk=saved.wk||'free';S.drive=saved.drive||'power';S.int=saved.int||'medium';S.hide=Array.isArray(saved.hide)?saved.hide:[];S.cls=0;
+function save(){try{const o={hud:S.hud,sound:S.sound,step:$('step').checked,wk:S.wk,int:S.int,hide:S.hide,drive:S.drive};for(const j of['mode','zmin','zmax','ref','max','vol','clen','pref'])o[j]=$(j).value;localStorage.setItem('pt-cfg2',JSON.stringify(o))}catch(e){}}
+for(const k of['zmin','zmax','ref','max','pref'])$(k).addEventListener('input',()=>{save();syncUi()});
 $('step').addEventListener('change',save);
 const vol=()=>num('vol',100)/100;
 $('vol').addEventListener('input',()=>{P.vol(vol());$('hudVol').value=$('vol').value;save()});
@@ -251,11 +265,15 @@ $('hudVol').closest('label').addEventListener('click',e=>e.stopPropagation());
 function syncUi(){const m=$('mode').value;
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode==='follow'?m==='follow':m!=='follow')));
   $('zf').checked=m==='zonefollow';$('followOpts').hidden=m==='zone';$('zoneOpts').hidden=m==='follow';
-  const r=num('ref',75),mx=num('max',2);$('refOut').textContent=r;
-  $('refEx').textContent=[50,70,90,110].map(c=>c+' rpm \u2192 '+Math.min(mx,c/r).toFixed(1)+'\u00d7').join(' \u00b7 ');
+  const r=num('ref',75),mx=num('max',2),pw=num('pref',120);$('refOut').textContent=r;$('prefOut').textContent=pw;
+  document.querySelectorAll('[data-drive]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.drive===S.drive)));
+  $('powOpts').hidden=S.drive!=='power';$('cadOpts').hidden=S.drive==='power';
+  $('refEx').textContent=S.drive==='power'?[40,80,120,200,300].map(w=>w+' W \u2192 '+Math.min(mx,powerSpeed(w,pw)).toFixed(2)+'\u00d7').join(' \u00b7 ')
+    :[50,70,90,110].map(c=>c+' rpm \u2192 '+Math.min(mx,c/r).toFixed(1)+'\u00d7').join(' \u00b7 ');
   stage.dataset.hud=S.hud;document.querySelectorAll('[data-hud]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(b.dataset.hud===S.hud))});
   $('snd').textContent='Sound: '+(S.sound?'on':'off')}
-document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{$('mode').value=b.dataset.mode==='follow'?'follow':($('zf').checked?'zonefollow':'zone');save();syncUi()}));
+document.querySelectorAll('[data-drive]').forEach(b=>b.addEventListener('click',()=>{S.drive=b.dataset.drive;save();syncUi()}));
+document.querySelectorAll('.seg2 [data-mode]').forEach(b=>b.addEventListener('click',()=>{$('mode').value=b.dataset.mode==='follow'?'follow':($('zf').checked?'zonefollow':'zone');save();syncUi()}));
 $('zf').addEventListener('change',()=>{$('mode').value=$('zf').checked?'zonefollow':'zone';save();syncUi()});
 document.querySelectorAll('button[data-hud]').forEach(b=>b.addEventListener('click',()=>{S.hud=b.dataset.hud;save();syncUi()}));
 const HUDS=['full','min','off'];
@@ -308,9 +326,20 @@ addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)
 
 function segment(){return S.course?S.course.segs[S.seg]:null}
 function zone(seg,c){return seg&&seg.cad?seg.cad:[c.zmin,c.zmax]}
+// Power. Bikes that report watts are used directly. Otherwise watts are ESTIMATED from cadence and
+// resistance with a rough curve shaped like a Peloton's (about 120 W at 80 rpm and resistance 40).
+// Peloton's own formula is unpublished, so treat estimated watts as a guide.
+function estPower(cad,res){if(cad<=0)return 0;const R=isNaN(res)?35:res;return cad*0.425*Math.exp(0.0315*R)}
+function watts(){const now=performance.now();if(!isNaN(S.power)&&now-(S.powerAt||0)<5000)return{w:S.power,est:false};
+  return{w:estPower(cadence(),resistance()),est:true}}
+// Road physics like a bike game: rolling resistance plus air drag (85 kg rider and bike, flat road).
+// Video speed = road speed at these watts / road speed at the 'normal speed' watts.
+function roadSpeed(P){if(P<=0)return 0;let lo=0,hi=40;for(let k=0;k<40;k++){const v=(lo+hi)/2;(3.335*v+0.196*v*v*v<P)?lo=v:hi=v}return lo}
+function powerSpeed(P,Pref){return roadSpeed(P)/Math.max(.1,roadSpeed(Pref))}
 function target(cad,seg,c){
   if(c.mode!=='follow'){const z=zone(seg,c);if(cad<=0||cad<z[0]||cad>z[1])return 0;if(c.mode==='zone')return 1}
-  if(cad<c.stop)return 0;return Math.min(c.max,cad/Math.max(10,c.ref))}
+  if(cad<c.stop)return 0;if(c.drive==='power')return Math.min(c.max,powerSpeed(watts().w,c.pref)*Math.min(1,cad/25));// very slow legs fade toward frame-by-frame
+  return Math.min(c.max,cad/Math.max(10,c.ref))}
 
 // Interval classes, fitted to whatever stretch of video they cover.
 const BLOCKS={cruise:['Cruise',[70,80],[30,40],'Settle into a steady rhythm.'],climb:['Climb',[60,70],[50,60],'Hill ahead: add resistance, slow your legs.'],
@@ -417,7 +446,9 @@ function pickArchive(files){let orig=null,bps=0,der=null,rank=99;
     const r=fmt==='h.264 ia'?0:fmt==='h.264'?1:fmt.includes('512kb')?2:fmt.includes('mpeg4')?3:n.endsWith('.mp4')?4:5;if(r<rank){rank=r;der=f.name}}
   return orig&&(!der||(bps&&bps<=12e6))?orig:(der||orig)}
 $('go').addEventListener('click',()=>openLink($('url').value));
-$('sample').addEventListener('click',()=>{$('url').value=SAMPLE;openLink(SAMPLE)});
+function playSample(b,mode){$('url').value=b.dataset.url;$('mode').value=mode;save();syncUi();openLink(b.dataset.url)}
+$('sample').addEventListener('click',()=>playSample($('sample'),'follow'));
+$('sample2').addEventListener('click',()=>playSample($('sample2'),'zone'));
 // A link after # opens straight away (the viewer's "Open the hosted app" button passes it along).
 if(location.hash.length>1){try{const h=decodeURIComponent(location.hash.slice(1));if(/^https?:\/\//.test(h)){$('url').value=h;openLink(h)}}catch(e){}}
 if(!inViewer)$('viewerNote').hidden=true;
@@ -497,7 +528,7 @@ function parseKeiser(v){let i=0;if(v.byteLength>=2&&v.getUint8(0)===2&&v.getUint
 async function keiser(dev){
   if(!dev.watchAdvertisements){msg('Keiser M3 bikes broadcast their numbers instead of connecting. This browser can\u2019t read broadcasts yet. In Chrome or Edge, turn on chrome://flags/#enable-experimental-web-platform-features and restart the browser, or use the Android app.');return}
   dev.addEventListener('advertisementreceived',e=>{const d=e.manufacturerData&&e.manufacturerData.get(0x0102);const k=d&&parseKeiser(d);if(!k)return;
-    const n=performance.now();bikeCad(k.cad);S.power=k.power;if(k.hr>0){S.bikeHr=k.hr;S.bikeHrAt=n}if(k.gear!=null){S.res=k.gear;S.resAt=n}});
+    const n=performance.now();bikeCad(k.cad);S.power=k.power;S.powerAt=n;if(k.hr>0){S.bikeHr=k.hr;S.bikeHrAt=n}if(k.gear!=null){S.res=k.gear;S.resAt=n}});
   await dev.watchAdvertisements();$('src').textContent='Pedaling: Keiser M3 (start pedaling to wake it)';
 }
 async function connectBle(){
@@ -510,9 +541,9 @@ async function connectBle(){
     let lr=-1,lt=-1,lc=0,lca=0;
     const crank=(r,t)=>{const n=performance.now();if(lr>=0){const dr=(r-lr)&65535,dt=(t-lt)&65535;if(dr&&dt){lc=dr*60*1024/dt;lca=n}}else lca=n;lr=r;lt=t;return n-lca>8000?0:lc};
     ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;let c=null;
-      if(kind==='ftms'){const f=v.getUint16(0,true);let i=2;if(!(f&1))i+=2;if(f&2)i+=2;if(f&4){c=v.getUint16(i,true)/2;i+=2}if(f&8)i+=2;if(f&16)i+=3;if(f&32){S.res=v.getInt16(i,true);S.resAt=performance.now();i+=2}if(f&64){S.power=v.getInt16(i,true);i+=2}if(f&128)i+=2;if(f&256)i+=5;if((f&512)&&i<v.byteLength){S.bikeHr=v.getUint8(i);S.bikeHrAt=performance.now()}}
+      if(kind==='ftms'){const f=v.getUint16(0,true);let i=2;if(!(f&1))i+=2;if(f&2)i+=2;if(f&4){c=v.getUint16(i,true)/2;i+=2}if(f&8)i+=2;if(f&16)i+=3;if(f&32){S.res=v.getInt16(i,true);S.resAt=performance.now();i+=2}if(f&64){S.power=v.getInt16(i,true);S.powerAt=performance.now();i+=2}if(f&128)i+=2;if(f&256)i+=5;if((f&512)&&i<v.byteLength){S.bikeHr=v.getUint8(i);S.bikeHrAt=performance.now()}}
       else if(kind==='csc'){const f=v.getUint8(0);let i=1;if(f&1)i+=6;if(f&2)c=crank(v.getUint16(i,true),v.getUint16(i+2,true))}
-      else{const f=v.getUint16(0,true);S.power=v.getInt16(2,true);let i=4;if(f&1)i+=1;if(f&4)i+=2;if(f&16)i+=6;if(f&32)c=crank(v.getUint16(i,true),v.getUint16(i+2,true))}
+      else{const f=v.getUint16(0,true);S.power=v.getInt16(2,true);S.powerAt=performance.now();let i=4;if(f&1)i+=1;if(f&4)i+=2;if(f&16)i+=6;if(f&32)c=crank(v.getUint16(i,true),v.getUint16(i+2,true))}
       if(c!==null){S.bleCad=c;S.bleAt=performance.now()}});
     await ch.startNotifications();$('src').textContent='Pedaling: '+(dev.name||'Bluetooth sensor');
   }catch(e){msg('Bluetooth: '+e.message)}
@@ -550,7 +581,8 @@ setInterval(()=>{
   $('tCad').className='tile '+judge(cad,z);
   $('cadBig').textContent=Math.round(cad)+' rpm';
   $('mini').textContent=Math.round(cad)+' rpm \u00b7 '+(S.rate?(S.rate<.1?S.rate.toFixed(2):S.rate.toFixed(1)):'0')+'\u00d7'+(z?' \u00b7 zone '+z[0]+'\u2013'+z[1]:'')+(isNaN(res)?'':' \u00b7 R '+Math.round(res))+(isNaN(hr)?'':' \u00b7 HR '+Math.round(hr))+(S.stepping?' \u00b7 frame by frame':'')+(S.course&&S.course.segs.length>1&&seg?' \u00b7 '+seg.label:'')+(S.needGesture?' \u00b7 click for sound':'');
-  $('vPow').textContent=isNaN(S.power)?'--':Math.round(S.power);
+  const W=watts();$('vPow').textContent=Math.round(W.w);$('sPow').textContent=W.est?'watts (est.)':'watts';
+  $('qWatts').textContent='Output '+Math.round(W.w)+' W'+(W.est?' (est.)':'');$('qSpeed').textContent='Video '+(S.rate?(S.rate<.1?S.rate.toFixed(2):S.rate.toFixed(2)):'0')+'\u00d7';
   $('vHr').textContent=isNaN(hr)?'--':Math.round(hr);
   $('vRes').textContent=isNaN(res)?'--':Math.round(res);$('sRes').textContent=rz?'target '+rz[0]+'\u2013'+rz[1]:'%';
   $('tRes').className='tile '+(isNaN(res)?'':judge(res,rz));

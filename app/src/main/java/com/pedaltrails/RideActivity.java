@@ -640,7 +640,7 @@ public class RideActivity extends Activity implements SurfaceHolder.Callback, Me
         resTile.set(Ui.fmt0(m.resistance),
                 seg != null && seg.hasResistanceTarget() ? "target " + range(seg.resMin, seg.resMax) : "%",
                 Float.isNaN(m.resistance) ? 0 : judge(m.resistance, seg == null ? Float.NaN : seg.resMin, seg == null ? Float.NaN : seg.resMax));
-        powTile.set(Ui.fmt0(m.power), "watts", 0);
+        powTile.set(Ui.fmt0(SpeedController.watts(m)), Float.isNaN(m.power) ? "watts (est.)" : "watts", 0);
         float hr = heartRate(m);
         hrTile.set(Ui.fmt0(hr), "bpm", 0);
         float mph = rate * prefs.filmedMph();
