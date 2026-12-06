@@ -5,6 +5,15 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.15.0] - 2026-12-06
+### Changed
+- Web demo recolored to match the logo: orange and white throughout (header, panels, buttons, sliders, install colors).
+- The logo is bigger and in more places: header, a start screen over the video, both panel headings and the footer.
+### Fixed
+- iPhone: Start ride now starts the video. The preset link loads (paused) as soon as the page opens, and the tap
+  itself starts playback, which iPhone requires. The start screen stays until the video is actually playing, so a
+  blocked start can simply be tapped again, and it shows loading or error messages.
+
 ## [0.14.3] - 2026-12-06
 ### Fixed
 - Web: phones could keep showing an older copy of the page. The app now checks for a new version on every visit and
