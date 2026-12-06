@@ -97,9 +97,15 @@ label{color:var(--muted);font-size:15px}
 .stage[data-hud=full] .tile span{display:block;font-size:10px;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis}
 .stage[data-hud=full] .tile b{font-size:clamp(15px,2.1vw,26px)}
 @media(max-width:700px){.stage[data-hud=full] .tile span:last-child{display:none}.stage[data-hud=full] .tile span{font-size:8.5px}.stage[data-hud=full] .tile b{font-size:15px}.stage[data-hud=full] .tiles{gap:2px}}
-.hudvol{display:none;pointer-events:auto;align-items:center;justify-content:flex-end;gap:6px;margin-top:6px;color:#fff;font-size:16px}
-.hudvol input[type=range]{width:110px;min-height:28px;accent-color:#f3c33a}
+.hudvol{display:none;pointer-events:auto;align-items:center;justify-content:flex-end;gap:4px}
+.hudvol input[type=range]{display:none;width:84px;min-height:20px;height:20px;accent-color:#f3c33a;opacity:.85}
+.hudvol.open input[type=range]{display:block}
+.spk{min-height:0;width:26px;height:22px;padding:0;border:0;border-radius:6px;background:#0000;color:#fff;opacity:.55;font-size:14px;line-height:1}
+.spk:hover,.hudvol.open .spk{opacity:.9}
 .stage[data-hud=full] .hudvol{display:flex}
+.top .small#src{display:none}
+.startbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;min-height:0;padding:14px 30px;border:0;border-radius:999px;background:var(--blaze);color:#2a1d07;font:700 clamp(22px,3.4vw,34px)/1 "Barlow Condensed",sans-serif;box-shadow:0 6px 24px #0007;cursor:pointer}
+.startbtn small{display:block;font:500 13px Barlow,sans-serif;margin-top:4px;opacity:.8}
 .stage .center,.stage .banner,.stage .mini{pointer-events:none}.stage .hud{z-index:3}
 h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
 .classes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.classes button{font-size:14px;padding:8px 10px}
@@ -161,7 +167,7 @@ h1{display:flex;align-items:center;gap:12px}.logo{width:clamp(36px,5vw,52px);hei
     <div class="hud">
       <div class="top">
         <div class="topinfo"><div class="small" id="course">No video loaded</div><div class="seg" id="seg">Pick a video below</div><div class="cue" id="cue"></div><div class="small" id="next"></div></div>
-        <div style="text-align:right"><div class="small" id="src">Pedaling: on-screen</div><label class="hudvol" title="Video volume"><span aria-hidden="true">&#128266;</span><input type="range" id="hudVol" min="0" max="100" aria-label="Video volume"></label></div>
+        <div style="text-align:right"><div class="small" id="src">Pedaling: on-screen</div><div class="hudvol" id="hudVolBox"><input type="range" id="hudVol" min="0" max="100" aria-label="Video volume"><button class="spk" id="spk" aria-label="Volume" aria-expanded="false">&#128264;</button></div></div>
       </div>
       <div class="bottom">
         <div class="bar"><i id="prog"></i></div>
@@ -180,6 +186,7 @@ h1{display:flex;align-items:center;gap:12px}.logo{width:clamp(36px,5vw,52px);hei
       </div>
     </div>
     <div class="center" id="center">Load a video to begin</div>
+    <button class="startbtn" id="startBtn">&#9654; Start ride<small>Pedaling set for normal speed</small></button>
     <div class="mini" id="mini"></div>
     <button class="pp pp2" id="pp2" aria-label="Pause video">&#10074;&#10074;</button>
     <div class="nudge" id="nudge" hidden></div>
@@ -275,18 +282,21 @@ const vid=$('vid'),stage=$('stage');
 const S={cad:0,taps:[],lastTap:0,bleCad:null,bleAt:0,power:NaN,cur:0,rate:0,course:null,seg:0,loaded:false,started:false,ride:0,dist:0,lastT:-1,tgt:0,inT:0,title:'',last:performance.now()};
 const num=(id,d)=>{const v=parseFloat($(id).value);return isNaN(v)?d:v};
 const cfg=()=>({drive:S.drive,pref:num('pref',120),mode:$('mode').value,zmin:num('zmin',60),zmax:num('zmax',110),ref:num('ref',75),max:num('max',2),stop:3,up:.8,down:2,mph:3,step:$('step').checked});
-let saved={};try{saved=JSON.parse(localStorage.getItem('pt-cfg2')||'{}')}catch(e){}
+let saved={};try{saved=JSON.parse(localStorage.getItem('woe-cfg3')||'{}')}catch(e){}
 for(const k of['mode','zmin','zmax','ref','max','vol','clen','pref','rrFull'])if(saved[k]!=null)$(k).value=saved[k];
 if(saved.step===false)$('step').checked=false;
 S.resManual=true;S.equip=saved.equip||'bike';S.tManual=0;S.hud=saved.hud||'min';S.sound=saved.sound!==false;S.wk=saved.wk||'free';S.drive=saved.drive||'power';S.int=saved.int||'medium';S.hide=Array.isArray(saved.hide)?saved.hide:[];S.cls=0;
-function save(){try{const o={hud:S.hud,sound:S.sound,step:$('step').checked,wk:S.wk,int:S.int,hide:S.hide,drive:S.drive,equip:S.equip};for(const j of['mode','zmin','zmax','ref','max','vol','clen','pref','rrFull'])o[j]=$(j).value;localStorage.setItem('pt-cfg2',JSON.stringify(o))}catch(e){}}
+function save(){try{const o={hud:S.hud,sound:S.sound,step:$('step').checked,wk:S.wk,int:S.int,hide:S.hide,drive:S.drive,equip:S.equip};for(const j of['mode','zmin','zmax','ref','max','vol','clen','pref','rrFull'])o[j]=$(j).value;localStorage.setItem('woe-cfg3',JSON.stringify(o))}catch(e){}}
 for(const k of['zmin','zmax','ref','max','pref'])$(k).addEventListener('input',()=>{save();syncUi()});
 $('step').addEventListener('change',save);
 const vol=()=>num('vol',100)/100;
 $('vol').addEventListener('input',()=>{P.vol(vol());$('hudVol').value=$('vol').value;save()});
 $('hudVol').value=$('vol').value;
 $('hudVol').addEventListener('input',e=>{$('vol').value=e.target.value;P.vol(vol());save()});
-$('hudVol').closest('label').addEventListener('click',e=>e.stopPropagation());
+$('hudVolBox').addEventListener('click',e=>e.stopPropagation());
+let volT;function volOpen(o){$('hudVolBox').classList.toggle('open',o);$('spk').setAttribute('aria-expanded',String(o));clearTimeout(volT);if(o)volT=setTimeout(()=>volOpen(false),3000)}
+$('spk').addEventListener('click',()=>volOpen(!$('hudVolBox').classList.contains('open')));
+$('hudVol').addEventListener('input',()=>volOpen(true));
 function syncUi(){const m=$('mode').value;
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode==='follow'?m==='follow':m!=='follow')));
   $('zf').checked=m==='zonefollow';$('followOpts').hidden=m==='zone';$('zoneOpts').hidden=m==='follow';$('modeHead').textContent=m==='follow'?'Scenic ride settings':'Video mode settings';
@@ -444,6 +454,7 @@ function startRide(i){
   S.seg=0;S.done=false;S.ride=0;S.dist=0;S.tgt=0;S.inT=0;S.started=false;S.cur=0;S.stepping=false;P.seek(r[0]);S.lastT=r[0];
   renderClasses();showSeg();msg('');
   P.pause();if(S.userPaused)setPaused(false);
+  if(S.autoStart)startNow();
 }
 function showSeg(){const s=segment();if(!s)return;
   if(S.course.segs.length>1&&s.cad)nudge(s.label+' \u00b7 '+s.cad[0]+'\u2013'+s.cad[1]+' '+U(),'',4000)}
@@ -552,7 +563,18 @@ function setPaused(p){S.userPaused=!!p;if(p&&S.loaded&&!P.paused())P.pause();S.s
   const lab=p?'Play video':'Pause video',ic=p?'\u25B6':'\u275A\u275A';
   for(const id of['pp','pp2']){$(id).textContent=ic;$(id).setAttribute('aria-label',lab)}$('qpp').textContent=lab;$('pp3').textContent=lab}
 for(const id of['pp','pp2','qpp','pp3'])$(id).addEventListener('click',e=>{e.stopPropagation();setPaused(!S.userPaused)});
-window.WOB={get S(){return S},setCad,startRide,setPaused};// for testing and the console
+// Start ride: preset the sliders so the video plays at exactly normal speed, then go.
+// Power drive: 80 rpm with the resistance that makes the "normal speed" watts. Cadence drive: the normal-speed rpm.
+function presetNormal(){const c=cfg();
+  if(tread()){const t=$('tSlider');t.value=c.mph;t.dispatchEvent(new Event('input'));return}
+  if(S.drive==='power'){const cad=80,R=Math.max(0,Math.min(100,Math.round(Math.log(c.pref/(cad*0.425))/0.0315)));
+    $('resIn').value=R;S.resManual=true;$('resOut').textContent=R+'%';setCad(cad)}
+  else setCad(Math.round(c.ref))}
+function startNow(){S.autoStart=false;presetNormal();if(S.userPaused)setPaused(false);if(S.needGesture&&S.sound){P.mute(false);S.needGesture=false}}
+$('startBtn').addEventListener('click',e=>{e.stopPropagation();S.wantStart=true;
+  if(S.loaded){startNow();return}
+  S.autoStart=true;openLink($('url').value.trim()||SAMPLES[$('mode').value==='follow'?'follow':'zone'])});
+window.WOB={get S(){return S},setCad,startRide,setPaused,presetNormal};// for testing and the console
 // Metrics shown in the Full display
 const METRICS=[['coach','Coach'],['cad','Cadence'],['res','Resistance'],['pow','Output'],['hr','Heart rate'],['spd','Speed'],['time','Ride time'],['dist','Distance'],['tgt','On target']];
 function applyMetrics(){let n=0;document.querySelectorAll('.tiles .tile').forEach(t=>{if(t.dataset.m==='coach'){if(!t.hidden)n+=2;return}const h=S.hide.includes(t.dataset.m);t.hidden=h;if(!h)n++});
@@ -704,6 +726,8 @@ setInterval(()=>{
   else if(S.done){const rs=classRanges();ct=(rs.length>1?'Class '+(S.cls+1)+' complete! ':'Ride complete! ')+clock(S.ride)+' · '+S.dist.toFixed(2)+' mi'+(rs.length>1&&S.cls+1<rs.length?'\nTap Class '+(S.cls+2)+' to keep going':'')}
   else if(S.userPaused)ct='Paused';
   else if(S.rate<=0){if(c.mode!=='follow'){const zz=zone(seg,c);ct=(cad>zz[1]?'Ease off: ':V(true)+' at ')+zz[0]+'–'+zz[1]+' '+U()+' to play'}else ct=S.started?'Keep pedaling to move':'Start pedaling to begin'}
+  $('startBtn').hidden=!!(S.wantStart||S.started);
+  if(!$('startBtn').hidden)ct='';
   $('center').textContent=ct;$('center').style.display=ct?'grid':'none';
 },100);
 }
