@@ -5,6 +5,11 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.14.1] - 2026-12-06
+### Changed
+- New logo (Phil's own graphic): Android launcher icon at every size and on the home screen header, web tab icon,
+  install icons (including a maskable one and an iPhone home-screen icon) and the page header. The original is in `art/`.
+
 ## [0.14.0] - 2026-12-06
 ### Changed
 - Renamed the app to **Wonders of Exercise** everywhere (it now covers bikes and treadmills): app name, web app,

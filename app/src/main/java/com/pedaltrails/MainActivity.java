@@ -6,6 +6,7 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.text.InputType;
 import android.widget.EditText;
+import android.widget.ImageView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import android.content.ActivityNotFoundException;
@@ -173,6 +174,12 @@ public class MainActivity extends Activity {
         content.removeAllViews();
 
         LinearLayout header = Ui.row(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(72), dp(72));
+        llp.setMargins(0, 0, dp(16), 0);
+        header.addView(logo, llp);
         LinearLayout titles = Ui.column(this);
         titles.addView(Ui.text(this, "Wonders of Exercise", 40, Ui.TEXT, true));
         titles.addView(Ui.text(this, "Ride through real places. The trail moves as fast as you pedal.", 18, Ui.MUTED, false));
