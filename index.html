@@ -121,6 +121,7 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
 .qrow .big{min-width:3.4em;text-align:right;font-size:26px}
 .qinfo{justify-content:space-between;color:var(--muted);font-size:15px;flex-wrap:wrap}.qbtns{display:flex;gap:4px}.qbtns button{padding:4px 10px}
 @media(max-width:600px){header p{display:none}header{padding:10px 14px}h1{font-size:26px}.qrow label{min-width:5.2em;font-size:14px}}
+[hidden]{display:none!important}
 .resrow{display:flex;align-items:center;gap:10px}.resrow input[type=range]{flex:1 1 auto;width:auto;min-width:0}.resrow output{min-width:3.2em;text-align:right;font:700 22px "Barlow Condensed"}
 </style>
 </head>
@@ -171,8 +172,9 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
   </div>
 
   <section class="panel quick" aria-label="Pedaling controls">
-    <div class="qrow"><label for="slider">Cadence</label><input type="range" id="slider" min="0" max="130" value="0" aria-label="Cadence"><span class="big" id="cadBig">0 rpm</span></div>
-    <div class="qrow"><label for="resIn">Resistance</label><input type="range" id="resIn" min="0" max="100" value="35" aria-label="Resistance"><output id="resOut" class="big">35%</output><button id="resClr" title="Use the bike's resistance, or none">Clear</button></div>
+    <div class="qrow" id="cRow"><label for="slider">Cadence</label><input type="range" id="slider" min="0" max="130" value="0" aria-label="Cadence"><span class="big" id="cadBig">0 rpm</span></div>
+    <div class="qrow" id="rRow"><label for="resIn">Resistance</label><input type="range" id="resIn" min="0" max="100" value="35" aria-label="Resistance"><output id="resOut" class="big">35%</output><button id="resClr" title="Use the bike's resistance, or none">Clear</button></div>
+    <div class="qrow" id="tRow" hidden><label for="tSlider">Belt speed</label><input type="range" id="tSlider" min="0" max="10" step="0.1" value="0" aria-label="Treadmill speed"><span class="big" id="tBig">0.0 mph</span></div>
     <div class="qrow qinfo"><span id="qWatts">Output -- W</span><span id="qSpeed">Video 0×</span><span class="qbtns"><button data-c="-10">−10</button><button data-c="10">+10</button><button data-c="0">Stop</button></span></div>
   </section>
 
@@ -200,7 +202,16 @@ h3.sub{font:700 20px "Barlow Condensed";margin:14px 0 6px}
       <div id="msg" role="status"></div>
     </section>
     <section class="panel">
-      <h2>2. Pedal</h2>
+      <h2>2. Move</h2>
+      <div class="seg2" role="group" aria-label="Equipment" style="margin-bottom:10px">
+        <button data-equip="bike">Bike<small>Cadence, resistance, watts</small></button>
+        <button data-equip="tread">Treadmill<small>Belt speed (Reality Runner, Bluetooth, gamepad)</small></button>
+      </div>
+      <div id="treadOpts" hidden>
+        <div class="row"><button id="rrSerial">Reality Runner (USB)</button><button id="gpBtn">Gamepad mode</button><button id="btTread">Bluetooth treadmill</button></div>
+        <div class="row"><label for="rrFull">Full stick equals</label><input type="number" id="rrFull" value="8" step="0.5" min="2" max="15"> mph <span class="note" style="margin:0">(Reality Runner and gamepad)</span></div>
+        <p class="note">Walk at the pace you filmed (Settings: 3 mph) and the video plays at normal speed. Reality Runner: plug it in by USB and close its desktop app, or leave it in gamepad mode. Chrome or Edge on Windows or Linux.</p>
+      </div>
       <button class="pedal" id="tap">Tap to pedal (or Space)</button>
       <div class="row"><button data-c="60">Easy 60</button><button data-c="75">Cruise 75</button><button data-c="95">Fast 95</button><button id="ble" hidden>Bluetooth bike or sensor</button><button id="hrb" hidden>Heart rate monitor</button></div>
       <p class="note" id="btNote" hidden>This browser can't use Bluetooth sensors (Safari, Firefox and every iPhone browser except Bluefy). Use the slider or tap to pedal, or open the app in Chrome or Edge.</p>
@@ -251,10 +262,10 @@ const S={cad:0,taps:[],lastTap:0,bleCad:null,bleAt:0,power:NaN,cur:0,rate:0,cour
 const num=(id,d)=>{const v=parseFloat($(id).value);return isNaN(v)?d:v};
 const cfg=()=>({drive:S.drive,pref:num('pref',120),mode:$('mode').value,zmin:num('zmin',60),zmax:num('zmax',110),ref:num('ref',75),max:num('max',2),stop:3,up:.8,down:2,mph:3,step:$('step').checked});
 let saved={};try{saved=JSON.parse(localStorage.getItem('pt-cfg2')||'{}')}catch(e){}
-for(const k of['mode','zmin','zmax','ref','max','vol','clen','pref'])if(saved[k]!=null)$(k).value=saved[k];
+for(const k of['mode','zmin','zmax','ref','max','vol','clen','pref','rrFull'])if(saved[k]!=null)$(k).value=saved[k];
 if(saved.step===false)$('step').checked=false;
-S.resManual=true;S.hud=saved.hud||'min';S.sound=saved.sound!==false;S.wk=saved.wk||'free';S.drive=saved.drive||'power';S.int=saved.int||'medium';S.hide=Array.isArray(saved.hide)?saved.hide:[];S.cls=0;
-function save(){try{const o={hud:S.hud,sound:S.sound,step:$('step').checked,wk:S.wk,int:S.int,hide:S.hide,drive:S.drive};for(const j of['mode','zmin','zmax','ref','max','vol','clen','pref'])o[j]=$(j).value;localStorage.setItem('pt-cfg2',JSON.stringify(o))}catch(e){}}
+S.resManual=true;S.equip=saved.equip||'bike';S.tManual=0;S.hud=saved.hud||'min';S.sound=saved.sound!==false;S.wk=saved.wk||'free';S.drive=saved.drive||'power';S.int=saved.int||'medium';S.hide=Array.isArray(saved.hide)?saved.hide:[];S.cls=0;
+function save(){try{const o={hud:S.hud,sound:S.sound,step:$('step').checked,wk:S.wk,int:S.int,hide:S.hide,drive:S.drive,equip:S.equip};for(const j of['mode','zmin','zmax','ref','max','vol','clen','pref','rrFull'])o[j]=$(j).value;localStorage.setItem('pt-cfg2',JSON.stringify(o))}catch(e){}}
 for(const k of['zmin','zmax','ref','max','pref'])$(k).addEventListener('input',()=>{save();syncUi()});
 $('step').addEventListener('change',save);
 const vol=()=>num('vol',100)/100;
@@ -267,9 +278,9 @@ function syncUi(){const m=$('mode').value;
   $('zf').checked=m==='zonefollow';$('followOpts').hidden=m==='zone';$('zoneOpts').hidden=m==='follow';
   const r=num('ref',75),mx=num('max',2),pw=num('pref',120);$('refOut').textContent=r;$('prefOut').textContent=pw;
   document.querySelectorAll('[data-drive]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.drive===S.drive)));
-  $('powOpts').hidden=S.drive!=='power';$('cadOpts').hidden=S.drive==='power';
+  $('powOpts').hidden=tread()||S.drive!=='power';$('cadOpts').hidden=tread()||S.drive==='power';
   $('refEx').textContent=S.drive==='power'?[40,80,120,200,300].map(w=>w+' W \u2192 '+Math.min(mx,powerSpeed(w,pw)).toFixed(2)+'\u00d7').join(' \u00b7 ')
-    :[50,70,90,110].map(c=>c+' rpm \u2192 '+Math.min(mx,c/r).toFixed(1)+'\u00d7').join(' \u00b7 ');
+    :[50,70,90,110].map(c=>c+' '+U()+' \u2192 '+Math.min(mx,c/r).toFixed(1)+'\u00d7').join(' \u00b7 ');
   stage.dataset.hud=S.hud;document.querySelectorAll('[data-hud]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(b.dataset.hud===S.hud))});
   $('snd').textContent='Sound: '+(S.sound?'on':'off')}
 document.querySelectorAll('[data-drive]').forEach(b=>b.addEventListener('click',()=>{S.drive=b.dataset.drive;save();syncUi()}));
@@ -325,7 +336,7 @@ addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)
   else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();$('vol').value=Math.max(0,Math.min(100,num('vol',100)+(e.key==='ArrowUp'?10:-10)));$('hudVol').value=$('vol').value;P.vol(vol());save()}});
 
 function segment(){return S.course?S.course.segs[S.seg]:null}
-function zone(seg,c){return seg&&seg.cad?seg.cad:[c.zmin,c.zmax]}
+function zone(seg,c){return seg&&seg.cad?seg.cad:(tread()?[2.5,4.5]:[c.zmin,c.zmax])}
 // Power. Bikes that report watts are used directly. Otherwise watts are ESTIMATED from cadence and
 // resistance with a rough curve shaped like a Peloton's (about 120 W at 80 rpm and resistance 40).
 // Peloton's own formula is unpublished, so treat estimated watts as a guide.
@@ -336,8 +347,53 @@ function watts(){const now=performance.now();if(!isNaN(S.power)&&now-(S.powerAt|
 // Video speed = road speed at these watts / road speed at the 'normal speed' watts.
 function roadSpeed(P){if(P<=0)return 0;let lo=0,hi=40;for(let k=0;k<40;k++){const v=(lo+hi)/2;(3.335*v+0.196*v*v*v<P)?lo=v:hi=v}return lo}
 function powerSpeed(P,Pref){return roadSpeed(P)/Math.max(.1,roadSpeed(Pref))}
+// ---------- treadmills ----------
+const tread=()=>S.equip==='tread';
+function U(){return tread()?'mph':'rpm'}
+function F(x){return tread()?(+x||0).toFixed(1):Math.round(x)}
+function V(cap){return tread()?(cap?'Walk':'walk'):(cap?'Pedal':'pedal')}
+function treadSpeed(){const now=performance.now();
+  if(S.tBt!=null&&now-S.tBtAt<5000)return S.tBt;
+  if(S.rr!=null&&now-S.rrAt<3000)return S.rr;
+  if(S.gpOn){const g=(navigator.getGamepads?navigator.getGamepads():[])[S.gpIndex];if(g){let a=Math.abs(g.axes[1]||0);if(a<.06)a=0;return a*num('rrFull',8)}}
+  return S.tManual}
+function effort(){return tread()?treadSpeed():cadence()}
+// Bluetooth FTMS treadmill (Treadmill Data 0x2ACD): speed in 0.01 km/h, incline in 0.1 %.
+async function connectTreadBt(){try{const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]}]});
+  const ch=await(await(await dev.gatt.connect()).getPrimaryService(0x1826)).getCharacteristic(0x2acd);
+  ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint16(0,true);let i=2;
+    if(!(f&1)){S.tBt=v.getUint16(i,true)/100/1.609344;S.tBtAt=performance.now();i+=2}
+    if(f&2)i+=2;if(f&4)i+=3;if(f&8&&i+2<=v.byteLength){S.incline=v.getInt16(i,true)/10;S.incAt=performance.now()}});
+  await ch.startNotifications();$('src').textContent='Moving: '+(dev.name||'Bluetooth treadmill')}catch(e){msg('Bluetooth treadmill: '+e.message)}}
+// Reality Runner V2 over USB (their public Community API): 115200 baud text commands, replies framed as "NNN:payload\n".
+async function connectRR(){if(!navigator.serial){msg('This browser can\u2019t open USB serial devices. Use Chrome or Edge on Windows or Linux, or Gamepad mode.');return}
+  try{const port=await navigator.serial.requestPort({filters:[{usbVendorId:0x1717,usbProductId:0x0202}]});await port.open({baudRate:115200});
+    const enc=new TextEncoder(),dec=new TextDecoder(),w=port.writable.getWriter(),r=port.readable.getReader();let buf='';
+    $('src').textContent='Moving: Reality Runner (USB)';
+    const ask=()=>w.write(enc.encode('SET stream true,WIRED\n')).catch(()=>{});
+    setInterval(ask,100);ask();
+    for(;;){const {value,done}=await r.read();if(done)break;buf+=dec.decode(value);
+      let m;while((m=buf.match(/^(\d{3}):/))&&buf.length>=4+(+m[1])){const pl=buf.slice(4,4+(+m[1]));buf=buf.slice(4+(+m[1])).replace(/^\r?\n/,'');
+        const parts=pl.trim().split(',');const jv=parseInt(parts[0],10);
+        if(parts.length>=2&&!isNaN(jv)){S.rr=Math.min(1,Math.abs(jv)/32767)*num('rrFull',8);S.rrAt=performance.now()}}
+      if(buf.length>4&&!/^\d{3}:/.test(buf))buf=buf.replace(/^[^\n]*\n?/,'')}}
+  catch(e){msg('Reality Runner: '+e.message+'. Close the Reality Runner desktop app first, or use Gamepad mode.')}}
+function connectGamepad(){const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];
+  if(!pads.length){msg('No gamepad found yet. Put the Reality Runner in gamepad (Xinput) mode, plug it in, then walk a step or press a button and try again.');return}
+  const g=pads.find(p=>/reality|runner/i.test(p.id))||pads[0];S.gpIndex=g.index;S.gpOn=true;$('src').textContent='Moving: '+g.id.slice(0,40);msg('')}
+addEventListener('gamepadconnected',e=>{if(tread()&&!S.gpOn){S.gpIndex=e.gamepad.index;S.gpOn=true;$('src').textContent='Moving: '+e.gamepad.id.slice(0,40)}});
+$('rrSerial').addEventListener('click',connectRR);$('gpBtn').addEventListener('click',connectGamepad);$('btTread').addEventListener('click',connectTreadBt);
+$('tSlider').addEventListener('input',e=>{S.tManual=+e.target.value});
+function syncEquip(){const t=tread();document.querySelectorAll('[data-equip]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.equip===S.equip)));
+  $('treadOpts').hidden=!t;$('tRow').hidden=!t;$('cRow').hidden=t;$('rRow').hidden=t;$('tap').hidden=t;
+  document.querySelectorAll('.qbtns,[data-c="60"]').forEach(x=>x.closest('.qbtns,.row').hidden=t);
+  document.querySelectorAll('[data-drive]').forEach(b=>b.closest('.seg2').hidden=t);$('powOpts').hidden=t||S.drive!=='power';$('cadOpts').hidden=t||S.drive==='power';
+  if(/on-screen/.test($('src').textContent))$('src').textContent=(t?'Moving':'Pedaling')+': on-screen';
+  fitLabels();if(S.loaded&&!S.started)startRide(S.cls)}
+document.querySelectorAll('[data-equip]').forEach(b=>b.addEventListener('click',()=>{S.equip=b.dataset.equip;save();syncEquip()}));
 function target(cad,seg,c){
   if(c.mode!=='follow'){const z=zone(seg,c);if(cad<=0||cad<z[0]||cad>z[1])return 0;if(c.mode==='zone')return 1}
+  if(tread())return cad<.3?0:Math.min(c.max,cad/c.mph);
   if(cad<c.stop)return 0;if(c.drive==='power')return Math.min(c.max,powerSpeed(watts().w,c.pref)*Math.min(1,cad/25));// very slow legs fade toward frame-by-frame
   return Math.min(c.max,cad/Math.max(10,c.ref))}
 
@@ -352,7 +408,10 @@ function intervals(a,b,level){const L=LEVELS[level]||LEVELS.medium,d=b-a,cl=(x,l
   const adj=(r,o,lo,hi)=>[cl(r[0]+o,lo,hi),cl(r[1]+o,lo,hi)];
   const out=[{label:'Warm up',start:a,end:a+w,cad:adj([60,75],L.cad,30,130),res:adj([20,30],L.res,0,100),cue:'Ease in and find your legs.'}];
   for(let k=0;k<n;k++){const x=BLOCKS[L.pat[k%L.pat.length]];out.push({label:x[0],start:a+w+k*blk,end:a+w+(k+1)*blk,cad:adj(x[1],L.cad,30,130),res:adj(x[2],L.res,0,100),cue:x[3]})}
-  out.push({label:'Cool down',start:b-cool,end:b,cad:adj([60,70],L.cad,30,130),res:adj([15,25],L.res,0,100),cue:'Bring it home gently.'});return out}
+  out.push({label:'Cool down',start:b-cool,end:b,cad:adj([60,70],L.cad,30,130),res:adj([15,25],L.res,0,100),cue:'Bring it home gently.'});
+  if(tread()){const m=r=>Math.max(1.5,Math.round((3+(r-75)*.06)*10)/10);out.forEach(g=>{g.cad=[m(g.cad[0]),m(g.cad[1])];g.res=null;
+    if(g.label==='Climb')g.cue='Steady, strong steps.';if(g.label==='Sprint')g.cue='Jog it! As fast as you can hold.'})}
+  return out}
 // Long videos split into classes of the chosen length (video time).
 function classRanges(){const d=P.dur()||0,L=(+$('clen').value||0)*60;if(!d)return[];if(!L||L>=d-30)return[[0,d]];
   const r=[];for(let a=0;a<d;a+=L)r.push([a,Math.min(d,a+L)]);
@@ -373,7 +432,7 @@ function startRide(i){
   P.pause();
 }
 function showSeg(){const s=segment();if(!s)return;
-  if(S.course.segs.length>1)banner(s.label+(s.cad?' · '+s.cad[0]+'–'+s.cad[1]+' rpm':'')+(s.cue?'\n'+s.cue:''))}
+  if(S.course.segs.length>1)banner(s.label+(s.cad?' · '+s.cad[0]+'–'+s.cad[1]+' '+U()+'':'')+(s.cue?'\n'+s.cue:''))}
 let bt;function banner(t){const b=$('banner');b.textContent=t;b.style.whiteSpace='pre-line';b.style.display='block';clearTimeout(bt);bt=setTimeout(()=>b.style.display='none',5500)}
 
 function loadSrc(src,title){if(/^blob:/.test(src))blockedShown=false;
@@ -500,8 +559,8 @@ function heartRate(){const n=performance.now();if(S.hr&&n-S.hrAt<5000)return S.h
 function resistance(){if(S.res!=null&&performance.now()-S.resAt<5000)return S.res;return S.resManual?+$('resIn').value:NaN}
 // Short tile labels when the bottom strip is narrow (phones)
 const TL=[['CADENCE','RPM'],['RESISTANCE','RES'],['OUTPUT','WATTS'],['HEART RATE','HR'],['SPEED','SPEED'],['TIME','TIME'],['DISTANCE','DIST'],['ON TARGET','TARGET']];
-function fitLabels(){const short=stage.clientWidth<700;document.querySelectorAll('.tiles .tile').forEach((t,i)=>{const sp=t.querySelector('span');if(sp&&TL[i])sp.textContent=TL[i][short?1:0]})}
-addEventListener('resize',fitLabels);fitLabels();
+function fitLabels(){const short=stage.clientWidth<700,t=S.equip==='tread';document.querySelectorAll('.tiles .tile').forEach((x,i)=>{const sp=x.querySelector('span');let l=TL[i];if(t&&i===0)l=['BELT SPEED','MPH'];if(t&&i===1)l=['INCLINE','INCL'];if(sp&&l)sp.textContent=l[short?1:0]})}
+addEventListener('resize',fitLabels);fitLabels();syncEquip();
 $('resIn').addEventListener('input',e=>{S.resManual=true;$('resOut').textContent=e.target.value+'%'});
 $('resClr').addEventListener('click',()=>{S.resManual=false;$('resIn').value=0;$('resOut').textContent='--'});
 const ECH='0bf669f1-45f2-11e7-9598-0800200c9a66',echId=n=>'0bf669f'+n+'-45f2-11e7-9598-0800200c9a66';
@@ -552,7 +611,7 @@ async function connectBle(){
 function judge(v,z){if(!z)return'';return v<z[0]?'low':v>z[1]?'high':'good'}
 setInterval(()=>{
   const now=performance.now(),dt=Math.min(.5,(now-S.last)/1000);S.last=now;
-  const c=cfg(),cad=cadence(),seg=segment();
+  const c=cfg(),cad=effort(),seg=segment();
   const tgt=S.course?target(cad,seg,c):0;
   let tau=tgt>S.cur?c.up:c.down;if(tgt===0&&c.mode!=='follow')tau=Math.min(tau,.4);
   S.cur+= (tgt-S.cur)*(1-Math.exp(-dt/tau));if(Math.abs(S.cur-tgt)<.005)S.cur=tgt;
@@ -577,14 +636,14 @@ setInterval(()=>{
   // HUD
   const hr=heartRate(),res=resistance(),rz=seg&&seg.res?seg.res:null;
   const z=S.course&&(c.mode!=='follow'||(seg&&seg.cad))?zone(seg,c):null;
-  $('vCad').textContent=Math.round(cad);$('sCad').textContent=z?'target '+z[0]+'–'+z[1]:'rpm';
+  $('vCad').textContent=F(cad);$('sCad').textContent=z?'target '+z[0]+'–'+z[1]:U();
   $('tCad').className='tile '+judge(cad,z);
-  $('cadBig').textContent=Math.round(cad)+' rpm';
-  $('mini').textContent=Math.round(cad)+' rpm \u00b7 '+(S.rate?(S.rate<.1?S.rate.toFixed(2):S.rate.toFixed(1)):'0')+'\u00d7'+(z?' \u00b7 zone '+z[0]+'\u2013'+z[1]:'')+(isNaN(res)?'':' \u00b7 R '+Math.round(res))+(isNaN(hr)?'':' \u00b7 HR '+Math.round(hr))+(S.stepping?' \u00b7 frame by frame':'')+(S.course&&S.course.segs.length>1&&seg?' \u00b7 '+seg.label:'')+(S.needGesture?' \u00b7 click for sound':'');
-  const W=watts();$('vPow').textContent=Math.round(W.w);$('sPow').textContent=W.est?'watts (est.)':'watts';
-  $('qWatts').textContent='Output '+Math.round(W.w)+' W'+(W.est?' (est.)':'');$('qSpeed').textContent='Video '+(S.rate?(S.rate<.1?S.rate.toFixed(2):S.rate.toFixed(2)):'0')+'\u00d7';
+  $('cadBig').textContent=F(cad)+' '+U()+'';$('tBig').textContent=F(treadSpeed())+' mph';
+  $('mini').textContent=F(cad)+' '+U()+' \u00b7 '+(S.rate?(S.rate<.1?S.rate.toFixed(2):S.rate.toFixed(1)):'0')+'\u00d7'+(z?' \u00b7 zone '+z[0]+'\u2013'+z[1]:'')+(isNaN(res)?'':' \u00b7 R '+Math.round(res))+(isNaN(hr)?'':' \u00b7 HR '+Math.round(hr))+(S.stepping?' \u00b7 frame by frame':'')+(S.course&&S.course.segs.length>1&&seg?' \u00b7 '+seg.label:'')+(S.needGesture?' \u00b7 click for sound':'');
+  const W=tread()?{w:NaN,est:false}:watts();$('vPow').textContent=isNaN(W.w)?'--':Math.round(W.w);$('sPow').textContent=W.est?'watts (est.)':'watts';
+  $('qWatts').textContent=tread()?'Belt '+F(cad)+' mph':'Output '+Math.round(W.w)+' W'+(W.est?' (est.)':'');$('qSpeed').textContent='Video '+(S.rate?(S.rate<.1?S.rate.toFixed(2):S.rate.toFixed(2)):'0')+'\u00d7';
   $('vHr').textContent=isNaN(hr)?'--':Math.round(hr);
-  $('vRes').textContent=isNaN(res)?'--':Math.round(res);$('sRes').textContent=rz?'target '+rz[0]+'\u2013'+rz[1]:'%';
+  if(tread()){const inc=S.incline!=null&&performance.now()-S.incAt<5000?S.incline:NaN;$('vRes').textContent=isNaN(inc)?'--':inc.toFixed(1)}else $('vRes').textContent=isNaN(res)?'--':Math.round(res);$('sRes').textContent=rz?'target '+rz[0]+'\u2013'+rz[1]:'%';
   $('tRes').className='tile '+(isNaN(res)?'':judge(res,rz));
   $('vSpd').textContent=S.rate?(S.rate<.1?S.rate.toFixed(2):S.rate.toFixed(1))+'×':'0×';$('sSpd').textContent=(S.rate*c.mph).toFixed(1)+' mph trail';
   $('vTime').textContent=clock(S.ride);$('vDist').textContent=S.dist.toFixed(2);
@@ -603,10 +662,10 @@ setInterval(()=>{
     const segs=S.course.segs,nx=segs[S.seg+1],rate=Math.max(c.mode==='follow'?S.rate:1,.1),left=seg&&seg.end?(seg.end-P.time())/rate:0;
     const rr=seg&&seg.res?' · resistance '+seg.res[0]+'–'+seg.res[1]:'';
     let big,cls,small;
-    if(cad<zz[0]){cls='low';big='▲ Faster: pedal '+zz[0]+'–'+zz[1]+' rpm';small='You’re at '+Math.round(cad)+' rpm'+(c.mode!=='follow'?' · the video waits for you':'')}
-    else if(cad>zz[1]){cls='high';big='▼ Ease off: '+zz[0]+'–'+zz[1]+' rpm';small='You’re at '+Math.round(cad)+' rpm'+(c.mode!=='follow'?' · too fast pauses the video':'')}
-    else{cls='good';big='✓ Hold '+zz[0]+'–'+zz[1]+' rpm';small=seg&&segs.length>1?seg.label+rr:'Perfect pace'}
-    if(nx&&left>0&&left<=10)small='Get ready: '+nx.label+' '+(nx.cad?nx.cad[0]+'–'+nx.cad[1]+' rpm ':'')+'in '+Math.ceil(left);
+    if(cad<zz[0]){cls='low';big='▲ Faster: '+V()+' '+zz[0]+'–'+zz[1]+' '+U()+'';small='You’re at '+F(cad)+' '+U()+''+(c.mode!=='follow'?' · the video waits for you':'')}
+    else if(cad>zz[1]){cls='high';big='▼ Ease off: '+zz[0]+'–'+zz[1]+' '+U()+'';small='You’re at '+F(cad)+' '+U()+''+(c.mode!=='follow'?' · too fast pauses the video':'')}
+    else{cls='good';big='✓ Hold '+zz[0]+'–'+zz[1]+' '+U()+'';small=seg&&segs.length>1?seg.label+rr:'Perfect pace'}
+    if(nx&&left>0&&left<=10)small='Get ready: '+nx.label+' '+(nx.cad?nx.cad[0]+'–'+nx.cad[1]+' '+U()+' ':'')+'in '+Math.ceil(left);
     else if(nx&&cls==='good'&&left>0)small+=' · next: '+nx.label+' in '+clock(left);
     coach.className='coach '+cls;coach.textContent=big;const sm=document.createElement('small');sm.textContent=small;coach.appendChild(sm)}
   coach.hidden=!coachOn;
@@ -615,7 +674,7 @@ setInterval(()=>{
   if(!S.loaded)ct=S.notice||(vid.hidden&&$('ytBox').hidden?'Load a video to begin':'Loading...');
   else if(S.done){const rs=classRanges();ct=(rs.length>1?'Class '+(S.cls+1)+' complete! ':'Trail complete! ')+clock(S.ride)+' · '+S.dist.toFixed(2)+' mi'+(rs.length>1&&S.cls+1<rs.length?'\nTap Class '+(S.cls+2)+' to keep going':'')}
   else if(S.rate<=0&&coachOn){ct=''}
-  else if(S.rate<=0){if(c.mode!=='follow'){const zz=zone(seg,c);ct=(cad>zz[1]?'Ease off: ':'Pedal at ')+zz[0]+'–'+zz[1]+' rpm to play'}else ct=S.started?'Keep pedaling to move':'Start pedaling to begin'}
+  else if(S.rate<=0){if(c.mode!=='follow'){const zz=zone(seg,c);ct=(cad>zz[1]?'Ease off: ':V(true)+' at ')+zz[0]+'–'+zz[1]+' '+U()+' to play'}else ct=S.started?'Keep pedaling to move':'Start pedaling to begin'}
   $('center').textContent=ct;$('center').style.display=ct?'grid':'none';
 },100);
 }
