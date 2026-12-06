@@ -5,6 +5,11 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.16.3] - 2026-12-06
+### Fixed
+- Web: every visit now opens in the RetroWDW display. Before, a display picked earlier (for example by tapping the
+  video, which switches displays) was remembered and replaced the default.
+
 ## [0.16.2] - 2026-12-06
 ### Added
 - Age, weight and sex for calories (web: "You (for calories)" in Workout options; Android: Settings). Defaults are an
