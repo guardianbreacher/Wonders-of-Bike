@@ -5,6 +5,16 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.14.2] - 2026-12-06
+### Added
+- Web: a big **Start ride** button on the video. It loads the sample (or your link), sets the sliders for exactly
+  normal speed (80 rpm with the resistance that gives the "normal speed" watts; or the normal-speed rpm in cadence
+  mode; or 3 mph on a treadmill) and starts playing, so whoever you share it with only has to move the slider.
+### Changed
+- Web: defaults are Scenic ride mode and Free ride. Saved settings start fresh once with this version.
+- Web: the Full display's volume is now a small, faint speaker icon; tap it for a short slider that hides itself
+  after 3 seconds. The "Pedaling: on-screen" label is gone from the video.
+
 ## [0.14.1] - 2026-12-06
 ### Changed
 - New logo (Phil's own graphic): Android launcher icon at every size and on the home screen header, web tab icon,
