@@ -9,7 +9,7 @@ It's inspired by the "ride through real places" exercise-bike idea. It uses no
 names, art, music or other material from any theme park.
 
 - Web app: https://guardianbreacher.github.io/Wonders-of-Cardio/ (install it from the browser as an app)
-- `WondersOfCardio.apk`: ready to install (version 0.17.2, debug-signed)
+- `WondersOfCardio.apk`: ready to install (version 0.17.3, debug-signed)
 - `web/index.html` (also `wonders-of-cardio-preview.html`): a browser version for trying rides on a computer
 - `app/src/main/java/com/pedaltrails/`: source code (plain Java, no extra libraries)
 - `build.sh`: builds the APK on Linux without Android Studio
@@ -23,7 +23,7 @@ There are two versions with the same ride logic:
 - **The Android app (APK)**, for the Peloton and other Android devices. It's the only one that can read
   the Peloton's own sensors.
 - **The web app** (`web/`), for everything else. Open it in a browser and install it like an app:
-  in Chrome or Edge, use the **Install as an app** button or the install icon in the address bar.
+  in Chrome or Edge, use the install icon in the address bar.
   On an iPhone, use Safari's **Share → Add to Home Screen**. Once installed it works offline. YouTube needs the
   web app to be served from a real **https** web address, such as GitHub Pages. Opened as a plain file, YouTube
   shows "Error 153".

@@ -5,6 +5,10 @@ the middle number goes up for new features and the last number for fixes.
 Each release is a git tag (`v0.3.0`) and matches `versionName` in `app/build.gradle` and `build.sh`;
 `versionCode` goes up by one every release so Android accepts the upgrade.
 
+## [0.17.3] - 2026-12-07
+### Removed
+- Web demo: the "Install as an app" button. The browser's own install option still works.
+
 ## [0.17.2] - 2026-12-06
 ### Changed
 - New logo from Phil (orange figure in a heart and circle) everywhere: Peloton app icon, web favicon, header,
